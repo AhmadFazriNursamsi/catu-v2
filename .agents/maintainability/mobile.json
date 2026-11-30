@@ -7,7 +7,7 @@
   },
   "files": {
     "mobile/lib/core/models/models.dart": 951,
-    "mobile/lib/core/services/notification_service.dart": 965,
+    "mobile/lib/core/services/notification_service.dart": 958,
     "mobile/lib/core/services/api_service.dart": 1116,
     "mobile/lib/core/services/language_service.dart": 539,
     "mobile/lib/features/home/umat_dashboard_view.dart": 1180,
