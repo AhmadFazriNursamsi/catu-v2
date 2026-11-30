@@ -398,16 +398,9 @@ class NotificationService {
               if (apnsToken != null) break;
               await Future.delayed(const Duration(seconds: 1));
             }
-            if (apnsToken == null) {
-              debugPrint('⚠️ APNS Token is not yet available from Apple.');
-            } else {
-              debugPrint('🍏 APNS Token received: $apnsToken');
-            }
+            debugPrint(apnsToken == null ? '⚠️ APNS Token is not yet available from Apple.' : '🍏 APNS Token received: $apnsToken');
           }
-          final token = await messaging.getToken().timeout(
-            const Duration(seconds: 5),
-            onTimeout: () => null,
-          );
+          final token = await messaging.getToken().timeout(const Duration(seconds: 5), onTimeout: () => null);
           if (token != null) {
             _currentToken = token;
             debugPrint('🔥 Firebase FCM Token: $token');
@@ -554,28 +547,32 @@ class NotificationService {
     }
   }
 
+  /// Token FCM perangkat ini (diambil bila belum termuat, mis. sesaat setelah aplikasi dibuka).
+  static Future<String?> _ensureToken() async {
+    if (_currentToken == null || _currentToken!.isEmpty) {
+      try {
+        _currentToken = await FirebaseMessaging.instance.getToken().timeout(const Duration(seconds: 2), onTimeout: () => null);
+      } catch (_) {}
+    }
+    return _currentToken;
+  }
+
+  /// Hapus notifikasi yang masih tampil di laci HP dan nol-kan angka merah ikon aplikasi. Dipanggil saat logout dan
+  /// login akun baru, agar notifikasi akun sebelumnya tidak ikut terhitung (Android menghitung isi laci).
+  static Future<void> clearSystemNotifications() async {
+    try {
+      await _localNotifications.cancelAll();
+    } catch (_) {}
+    await updateBadgeCount(0);
+  }
+
   static Future<void> registerUserDevice(dynamic userId) async {
     try {
       final intUid = int.tryParse(userId.toString()) ?? 0;
       if (intUid <= 0) return;
-
-      if (_currentToken == null || _currentToken!.isEmpty) {
-        try {
-          _currentToken = await FirebaseMessaging.instance.getToken().timeout(
-            const Duration(seconds: 2),
-            onTimeout: () => null,
-          );
-        } catch (_) {}
-      }
-
       final deviceType = kIsWeb ? 'WEB' : (Platform.isIOS ? 'IOS' : 'ANDROID');
-
-      if (_currentToken != null && _currentToken!.isNotEmpty) {
-        await ApiService.registerDeviceToken(
-          userId: intUid,
-          fcmToken: _currentToken!,
-          deviceType: deviceType,
-        );
+      if (((await _ensureToken()) ?? '').isNotEmpty) {
+        await ApiService.registerDeviceToken(userId: intUid, fcmToken: _currentToken!, deviceType: deviceType);
         debugPrint('NotificationService: Registered FCM device token for user $intUid ($deviceType)');
       }
     } catch (e) {
@@ -587,12 +584,8 @@ class NotificationService {
     try {
       final intUid = int.tryParse(userId.toString()) ?? 0;
       if (intUid <= 0) return;
-
-      if (_currentToken != null && _currentToken!.isNotEmpty) {
-        await ApiService.unregisterDeviceToken(
-          userId: intUid,
-          fcmToken: _currentToken!,
-        );
+      if (((await _ensureToken()) ?? '').isNotEmpty) {
+        await ApiService.unregisterDeviceToken(userId: intUid, fcmToken: _currentToken!);
       }
     } catch (e) {
       debugPrint('Error unregisterUserDevice: $e');

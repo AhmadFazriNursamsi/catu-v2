@@ -73,6 +73,7 @@ class AuthService {
   /// Save session after successful login
   static Future<void> saveSession(Map<String, dynamic> user) async {
     _currentUser = Map<String, dynamic>.from(user);
+    await NotificationService.clearSystemNotifications(); // login baru: buang notifikasi akun sebelumnya di HP ini
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(_userKey, jsonEncode(user));
@@ -111,6 +112,7 @@ class AuthService {
     NotificationService.currentUser = null;
     NotificationService.clearKnownNotifs();
     await NotificationService.clearAll();
+    await NotificationService.clearSystemNotifications(); // notifikasi akun ini tidak tersisa di laci/angka merah
 
     try {
       final prefs = await SharedPreferences.getInstance();
