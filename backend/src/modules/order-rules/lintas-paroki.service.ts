@@ -54,7 +54,8 @@ export class LintasParokiService {
             [keuskupan],
           ),
     ]);
-    const koordinatorIds: number[] = koordinator.map((k: any) => Number(k.id));
+    // Koordinator pembuat pelayanan tetap berperan pemohon di grup (perannya tidak ditimpa menjadi KOORDINATOR).
+    const koordinatorIds: number[] = koordinator.map((k: any) => Number(k.id)).filter((id: number) => id !== Number(o.user_id));
     for (const id of koordinatorIds) {
       await this.dataSource.query(
         `INSERT INTO chat_group_members (chat_group_id, user_id, role_in_group)
@@ -64,8 +65,8 @@ export class LintasParokiService {
       );
     }
     const text = pendatang
-      ? 'Pelayanan ini diajukan Umat Pendatang, sehingga diteruskan langsung ke Romo Ordo kota tujuan. Romo Paroki tidak terlibat dalam pelayanan ini.'
-      : 'Pelayanan ini untuk paroki di luar paroki pemohon, sehingga diteruskan langsung ke Romo Ordo tujuan. Romo Paroki tidak berwenang atas pelayanan ini.';
+      ? 'Pelayanan ini diajukan Umat Pendatang sehingga diteruskan ke Romo Ordo kota tujuan.'
+      : 'Pelayanan ini di luar paroki pemohon sehingga diteruskan ke Romo Ordo terdekat.';
     await this.dataSource.query(
       `INSERT INTO chat_messages (chat_group_id, sender_id, message_type, message) SELECT id, NULL, 'SYSTEM_EVENT', $2 FROM chat_groups WHERE order_id = $1`,
       [orderId, text],

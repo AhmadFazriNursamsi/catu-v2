@@ -58,7 +58,7 @@ android {
     buildTypes {
         debug {
             // Build debug = aplikasi uji (lingkungan DEV): ID dan nama berbeda agar terpasang berdampingan dengan aplikasi produksi.
-            applicationIdSuffix = ".dev"
+            // ID tetap com.example.catu_mobile.dev (lihat androidComponents di bawah): klien Firebase debug terdaftar dengan ID itu.
             manifestPlaceholders["appLabel"] = "CATU Dev"
         }
         release {
@@ -85,6 +85,10 @@ kotlin {
     compilerOptions {
         jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
     }
+}
+
+androidComponents {
+    onVariants(selector().withBuildType("debug")) { it.applicationId.set("com.example.catu_mobile.dev") }
 }
 
 flutter {

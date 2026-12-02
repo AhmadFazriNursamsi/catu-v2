@@ -1,6 +1,6 @@
 import { LOGIN_LINK_TOKEN_PATTERN } from './login-link.service';
 
-// Paket aplikasi yang dibuka tombol cadangan; CATU Dev (lokal/DEV) memakai com.devoutsys.catu.dev.
+// Paket aplikasi yang dibuka tombol cadangan; CATU Dev (lokal/DEV) memakai com.example.catu_mobile.dev.
 const appPackage = () => (process.env.ANDROID_APP_PACKAGE || '').trim() || 'com.devoutsys.catu';
 
 /**
