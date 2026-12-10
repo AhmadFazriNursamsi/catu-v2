@@ -2,7 +2,7 @@
 function getRomoParokiPositionLabel(pos) {
   const p = (pos || '').trim();
   if (p.toLowerCase().includes('kepala') || p.toUpperCase() === 'KETUA_ROMO') {
-    return 'Kepala Romo Paroki';
+    return 'Ketua Romo Paroki';
   }
   if (p === 'ROMO_BIASA') return 'Romo Paroki';
   return p || 'Romo Paroki';
@@ -149,7 +149,7 @@ function renderRomoParokiTable(filtered) {
                     class="w-full sm:w-auto pl-3.5 pr-8 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-400 shadow-sm">
                     <option value="">Semua Posisi Pastoral</option>
                     ${positionList.map(pos => `
-                      <option value="${escapeHtml(pos)}" ${state.romoParokiFilterPosition === pos ? 'selected' : ''}>${escapeHtml(pos)}</option>
+                      <option value="${escapeHtml(pos)}" ${state.romoParokiFilterPosition === pos ? 'selected' : ''}>${escapeHtml(pos === 'Kepala Romo Paroki' ? 'Ketua Romo Paroki' : pos)}</option>
                     `).join('')}
                   </select>
                 </div>

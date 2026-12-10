@@ -265,7 +265,7 @@
         if (p.toLowerCase().includes('ketua') || p.toUpperCase() === 'KETUA_ROMO') p = 'Ketua Romo Ordo';
         else if (p.toUpperCase() === 'ROMO_BIASA' || !p) p = 'Romo Ordo';
       } else if (r === 'ROMO_PAROKI') {
-        if (p.toLowerCase().includes('kepala') || p.toUpperCase() === 'KETUA_ROMO') p = 'Kepala Romo Paroki';
+        if (p.toLowerCase().includes('kepala') || p.toUpperCase() === 'KETUA_ROMO') p = 'Ketua Romo Paroki';
         else if (p.toUpperCase() === 'ROMO_BIASA' || !p) p = 'Romo Paroki';
       }
 

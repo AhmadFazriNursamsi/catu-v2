@@ -271,7 +271,7 @@ function renderEditUserHeader(u, uName, status, roleCode) {
             return (oPos.includes('kepala') || oPos === 'ketua_romo') && isActOther(other);
           });
           if (duplicateKepala) {
-            state.editFormError = `Paroki ini sudah memiliki Kepala Romo Paroki (${duplicateKepala.full_name || duplicateKepala.fullName}). Setiap paroki hanya boleh memiliki 1 Kepala Romo Paroki (tidak boleh dobel).`;
+            state.editFormError = `Paroki ini sudah memiliki Ketua Romo Paroki (${duplicateKepala.full_name || duplicateKepala.fullName}). Setiap paroki hanya boleh memiliki 1 Kepala Romo Paroki (tidak boleh dobel).`;
             renderApp();
             return;
           }
