@@ -264,7 +264,7 @@ class _RomoApprovalScreenState extends State<RomoApprovalScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            _isOrdo ? 'Panel Ketua Romo Ordo' : 'Panel Kepala Romo Paroki',
+                            _isOrdo ? 'Panel Ketua Romo Ordo' : 'Panel Ketua Romo Paroki',
                             style: const TextStyle(
                               color: Colors.white,
                               fontSize: 14,

@@ -36,7 +36,7 @@ String approvalRoleLabel(Map<String, dynamic> e) {
   final pengurus = (e['pengurus_position'] ?? '').toString().trim();
   final romo = (e['romo_position'] ?? '').toString().toUpperCase();
   if (pengurus.isNotEmpty) return pengurus;
-  if (role == 'ROMO_PAROKI') return romo.contains('KETUA') || romo.contains('KEPALA') ? 'Kepala Romo Paroki' : 'Romo Paroki';
+  if (role == 'ROMO_PAROKI') return romo.contains('KETUA') || romo.contains('KEPALA') ? 'Ketua Romo Paroki' : 'Romo Paroki';
   if (role == 'ROMO_ORDO') return romo.contains('KETUA') ? 'Ketua Romo Ordo' : 'Romo Ordo';
   if (role == 'UMAT_PENDATANG') return 'Umat Pendatang';
   return 'Umat';

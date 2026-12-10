@@ -98,7 +98,7 @@
       if (s === 'kabupaten_kota') return 'Daftar Kabupaten dan Kota Administrasi terhubung dengan Provinsi';
       if (s === 'services') return 'Katalog Sakramen, Misa, dan Layanan Pastoral Gereja';
       if (s === 'roles') return 'Hak akses dan peran akun pengguna mobile & web portal';
-      if (s === 'positions') return 'Struktur hierarki jabatan resmi (Ketua Lingkungan, Kepala Romo, Sekretaris)';
+      if (s === 'positions') return 'Struktur hierarki jabatan resmi (Ketua Lingkungan, Ketua Romo, Sekretaris)';
       return 'Pengelolaan data master gereja terintegrasi PostgreSQL';
     };
 

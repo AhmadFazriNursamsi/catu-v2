@@ -21,8 +21,8 @@ void main() {
   group('homeRoleTitle', () {
     test('Romo: jabatan Romo Paroki / Ordo, bukan sebutan umat', () {
       expect(homeRoleTitle({'roleCode': 'ROMO_PAROKI', 'romoPosition': 'ROMO_BIASA'}), 'Romo Paroki');
-      expect(homeRoleTitle({'roleCode': 'ROMO_PAROKI', 'romoPosition': 'Kepala Romo Paroki'}), 'Kepala Romo Paroki');
-      expect(homeRoleTitle({'roleCode': 'ROMO_PAROKI', 'romoPosition': 'KETUA_ROMO'}), 'Kepala Romo Paroki');
+      expect(homeRoleTitle({'roleCode': 'ROMO_PAROKI', 'romoPosition': 'Kepala Romo Paroki'}), 'Ketua Romo Paroki');
+      expect(homeRoleTitle({'roleCode': 'ROMO_PAROKI', 'romoPosition': 'KETUA_ROMO'}), 'Ketua Romo Paroki');
       expect(homeRoleTitle({'roleCode': 'ROMO_ORDO', 'romoPosition': 'ROMO_BIASA'}), 'Romo Ordo');
       expect(homeRoleTitle({'roleCode': 'ROMO_ORDO', 'romo_position': 'Ketua Romo Ordo'}), 'Ketua Romo Ordo');
     });

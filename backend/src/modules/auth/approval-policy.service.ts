@@ -113,7 +113,7 @@ export class ApprovalPolicyService {
     this.accounts.invalidate(targetId);
   }
 
-  /** Satu Kepala per paroki, satu Ketua per ordo, satu pemegang tiap jabatan per lingkungan. */
+  /** Satu Ketua per paroki, satu Ketua per ordo, satu pemegang tiap jabatan per lingkungan. */
   private async assertSingleLeader(t: ApprovalAccount): Promise<void> {
     const taken = async (sql: string, params: any[], label: string) => {
       const rows = await this.dataSource.query(sql, params);
@@ -125,7 +125,7 @@ export class ApprovalPolicyService {
          WHERE r.code = 'ROMO_PAROKI' AND p.paroki_id = $1 AND u.id <> $2 AND u.account_status = 'APPROVED'
            AND p.is_jabatan_active IS NOT FALSE AND UPPER(p.romo_position) ~ 'KETUA|KEPALA' LIMIT 1`,
         [t.parokiId, t.id],
-        'Posisi Kepala Romo Paroki untuk paroki ini',
+        'Posisi Ketua Romo Paroki untuk paroki ini',
       );
     } else if (t.roleCode === 'ROMO_ORDO' && t.ordoId && isLeaderRomo(t)) {
       await taken(

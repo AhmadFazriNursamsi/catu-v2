@@ -1,4 +1,4 @@
-// ── Masa jabatan (Pengurus, Koordinator, Kepala Romo Paroki, Ketua Romo Ordo) di form Edit Pengguna ──
+// ── Masa jabatan (Pengurus, Koordinator, Ketua Romo Paroki, Ketua Romo Ordo) di form Edit Pengguna ──
 // Disimpan sebagai tanggal dd/mm/yyyy (jabatan_start_date / jabatan_end_date, format yang sama dengan pendaftaran
 // di aplikasi). Kolom tahun tetap diisi dari tanggal agar tampilan dan aturan lama yang memakai tahun tetap benar.
 
