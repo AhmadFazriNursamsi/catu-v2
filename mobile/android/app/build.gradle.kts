@@ -28,8 +28,9 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "com.example.catu_mobile"
+        // Sejak 2.9.79: com.devoutsys.catu (sama dengan iOS). Google Play menolak paket com.example.*; paket lama
+        // com.example.catu_mobile adalah aplikasi lain bagi Android, jadi pengguna lama memasang aplikasi baru sekali.
+        applicationId = "com.devoutsys.catu"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
@@ -57,7 +58,7 @@ android {
     buildTypes {
         debug {
             // Build debug = aplikasi uji (lingkungan DEV): ID dan nama berbeda agar terpasang berdampingan dengan aplikasi produksi.
-            applicationIdSuffix = ".dev"
+            // ID tetap com.example.catu_mobile.dev (lihat androidComponents di bawah): klien Firebase debug terdaftar dengan ID itu.
             manifestPlaceholders["appLabel"] = "CATU Dev"
         }
         release {
@@ -84,6 +85,10 @@ kotlin {
     compilerOptions {
         jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
     }
+}
+
+androidComponents {
+    onVariants(selector().withBuildType("debug")) { it.applicationId.set("com.example.catu_mobile.dev") }
 }
 
 flutter {
