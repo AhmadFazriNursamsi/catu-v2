@@ -36,7 +36,7 @@ function approvalIsLeader(u) {
 function approvalRoleLabel(u) {
   const kind = approvalKind(u);
   if (kind === 'KOORDINATOR') return 'Koordinator Keuskupan';
-  if (kind === 'ROMO_PAROKI') return approvalIsLeader(u) ? 'Kepala Romo Paroki' : 'Romo Paroki';
+  if (kind === 'ROMO_PAROKI') return approvalIsLeader(u) ? 'Ketua Romo Paroki' : 'Romo Paroki';
   if (kind === 'ROMO_ORDO') return approvalIsLeader(u) ? 'Ketua Romo Ordo' : 'Romo Ordo';
   if (kind === 'PENGURUS_LINGKUNGAN') return u.pengurus_position || u.pengurusPosition || 'Pengurus Lingkungan';
   return 'Umat';
@@ -67,7 +67,7 @@ function renderApprovalAssignment(u) {
   } else if (kind === 'ROMO_ORDO') {
     lines.push(approvalLine(u.ordo_name || 'Ordo belum dipilih', true), approvalLine(approvalIsLeader(u) ? 'Ketua / Superior' : 'Romo biasa'), approvalLine(u.kota_name));
   } else if (kind === 'ROMO_PAROKI') {
-    lines.push(approvalLine(u.paroki_name || 'Paroki belum dipilih', true), approvalLine(approvalIsLeader(u) ? 'Kepala Romo Paroki' : 'Romo biasa'), approvalLine(u.keuskupan_name));
+    lines.push(approvalLine(u.paroki_name || 'Paroki belum dipilih', true), approvalLine(approvalIsLeader(u) ? 'Ketua Romo Paroki' : 'Romo biasa'), approvalLine(u.keuskupan_name));
   } else if (kind === 'PENGURUS_LINGKUNGAN') {
     lines.push(approvalLine(u.pengurus_position || 'Jabatan belum dipilih', true), approvalLine(u.lingkungan_name && `Lkg. ${u.lingkungan_name}`), approvalLine(u.paroki_name));
   } else {
@@ -81,8 +81,8 @@ function approvalApproverInfo(u) {
   const kind = approvalKind(u);
   if (kind === 'KOORDINATOR') return { text: 'Admin Aplikasi', hint: 'Hanya Admin', orphan: false };
   if (kind === 'ROMO_PAROKI' || kind === 'ROMO_ORDO') {
-    if (approvalIsLeader(u)) return { text: 'Admin Aplikasi', hint: kind === 'ROMO_PAROKI' ? 'Kepala Romo disetujui Admin' : 'Ketua Ordo disetujui Admin', orphan: false };
-    return { text: u.approver_name || 'Admin Aplikasi', hint: kind === 'ROMO_PAROKI' ? 'Kepala Romo Paroki' : 'Ketua Romo Ordo', orphan: false };
+    if (approvalIsLeader(u)) return { text: 'Admin Aplikasi', hint: kind === 'ROMO_PAROKI' ? 'Ketua Romo disetujui Admin' : 'Ketua Ordo disetujui Admin', orphan: false };
+    return { text: u.approver_name || 'Admin Aplikasi', hint: kind === 'ROMO_PAROKI' ? 'Ketua Romo Paroki' : 'Ketua Romo Ordo', orphan: false };
   }
   if (u.approver_name) return { text: u.approver_name, hint: kind === 'UMAT' ? 'Pengurus Lingkungan' : 'Ketua Lingkungan', orphan: false };
   return { text: 'Belum ada penyetuju', hint: kind === 'UMAT' ? 'Lingkungan tanpa pengurus — tetapkan pengurus dulu' : 'Lingkungan tanpa pengurus — diproses Admin', orphan: true };

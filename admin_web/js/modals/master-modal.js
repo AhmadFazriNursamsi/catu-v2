@@ -261,7 +261,7 @@
             <label class="block font-extrabold text-slate-700 mb-1.5">Kategori Struktur Jabatan *</label>
             <select id="masterCategoryInput" class="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-xl font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500 shadow-xs">
               <option value="PENGURUS_LINGKUNGAN" ${data.category === 'PENGURUS_LINGKUNGAN' ? 'selected' : ''}>Pengurus Lingkungan (Ketua, Wakil, Sekretaris)</option>
-              <option value="ROMO_PAROKI" ${data.category === 'ROMO_PAROKI' ? 'selected' : ''}>Romo Paroki (Kepala Romo, Romo Paroki)</option>
+              <option value="ROMO_PAROKI" ${data.category === 'ROMO_PAROKI' ? 'selected' : ''}>Romo Paroki (Ketua Romo, Romo Paroki)</option>
               <option value="ROMO_ORDO" ${data.category === 'ROMO_ORDO' ? 'selected' : ''}>Romo Ordo (Ketua Romo Ordo, Romo Ordo)</option>
             </select>
           </div>
@@ -272,7 +272,7 @@
           </div>
           <div>
             <label class="block font-extrabold text-slate-700 mb-1.5">Nama Jabatan Resmi *</label>
-            <input type="text" id="masterNameInput" required value="${escapeHtml(data.name || '')}" placeholder="misal: Ketua Lingkungan, Kepala Romo Paroki, Sekretaris"
+            <input type="text" id="masterNameInput" required value="${escapeHtml(data.name || '')}" placeholder="misal: Ketua Lingkungan, Ketua Romo Paroki, Sekretaris"
               class="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-xl font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500 shadow-xs" />
           </div>
           <div class="pt-1">

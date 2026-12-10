@@ -224,7 +224,7 @@
             return (o.is_jabatan_active !== false && o.isJabatanActive !== false) && !isExp;
           });
           if (existKepala) {
-            showToast(`Gagal menyetujui: Paroki ini sudah memiliki Kepala Romo Paroki aktif (${existKepala.full_name || existKepala.fullName}). Hanya boleh ada 1 Kepala per paroki.`, 'error', 'Kepala Romo Ganda');
+            showToast(`Gagal menyetujui: Paroki ini sudah memiliki Ketua Romo Paroki aktif (${existKepala.full_name || existKepala.fullName}). Hanya boleh ada 1 Ketua per paroki.`, 'error', 'Kepala Romo Ganda');
             return;
           }
         }
