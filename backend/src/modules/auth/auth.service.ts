@@ -615,7 +615,7 @@ export class AuthService {
       const isOrdo = approver[0]?.role_code === 'ROMO_ORDO';
       const contextTitle = isOrdo
         ? `Ketua Romo Ordo ${approver[0]?.ordo_name || ''}`.trim()
-        : `Kepala Romo Paroki ${approver[0]?.paroki_name || ''}`.trim();
+        : `Ketua Romo Paroki ${approver[0]?.paroki_name || ''}`.trim();
 
       if (action === 'APPROVE') {
         const title = '🎉 Akun Romo Berhasil Disetujui!';
@@ -728,7 +728,7 @@ export class AuthService {
         );
         if (ketuaRomo.length > 0) {
           assignedApproverId = ketuaRomo[0].id;
-          approverName = `Kepala Romo Paroki: ${ketuaRomo[0].full_name} (${ketuaRomo[0].phone_number})`;
+          approverName = `Ketua Romo Paroki: ${ketuaRomo[0].full_name} (${ketuaRomo[0].phone_number})`;
         }
       } else if (dto.roleCode === 'ROMO_ORDO' && romoPositionVal !== 'KETUA_ROMO' && dto.ordoId) {
         const ketuaOrdo = await queryRunner.query(
@@ -802,7 +802,7 @@ export class AuthService {
         }
       }
 
-      // Check if Kepala Romo Paroki already exists for this Paroki
+      // Check if Ketua Romo Paroki already exists for this Paroki
       if (dto.roleCode === 'ROMO_PAROKI' && dto.parokiId && (romoPositionVal === 'KETUA_ROMO' || (romoPositionVal && (romoPositionVal.toUpperCase().includes('KETUA') || romoPositionVal.toUpperCase().includes('KEPALA'))))) {
         const existingKetuaRomo = await queryRunner.query(
           `SELECT u.id, p.full_name, p.romo_position, u.account_status
@@ -821,7 +821,7 @@ export class AuthService {
           const existingName = existingKetuaRomo[0].full_name;
           const statusText = existingKetuaRomo[0].account_status === 'APPROVED' ? 'aktif' : 'sedang diajukan';
           throw new BadRequestException(
-            `Posisi Kepala Romo Paroki untuk paroki ini sudah terisi (${statusText}) oleh ${existingName}. Tidak dapat mendaftar sebagai Kepala Romo Paroki jika sudah ada kepala romo aktif/diajukan.`,
+            `Posisi Ketua Romo Paroki untuk paroki ini sudah terisi (${statusText}) oleh ${existingName}. Tidak dapat mendaftar sebagai Ketua Romo Paroki jika sudah ada Ketua Romo aktif/diajukan.`,
           );
         }
       }
@@ -996,7 +996,7 @@ export class AuthService {
 
       let approvalTargetMsg = 'Admin Aplikasi CATU';
       if (dto.roleCode === 'UMAT') approvalTargetMsg = 'Pengurus Lingkungan';
-      else if (dto.roleCode === 'ROMO_PAROKI') approvalTargetMsg = romoPositionVal === 'KETUA_ROMO' ? 'Admin Aplikasi CATU' : 'Kepala Romo Paroki / Admin Aplikasi CATU';
+      else if (dto.roleCode === 'ROMO_PAROKI') approvalTargetMsg = romoPositionVal === 'KETUA_ROMO' ? 'Admin Aplikasi CATU' : 'Ketua Romo Paroki / Admin Aplikasi CATU';
       else if (dto.roleCode === 'ROMO_ORDO') approvalTargetMsg = romoPositionVal === 'KETUA_ROMO' ? 'Admin Aplikasi CATU' : 'Ketua Romo Ordo / Admin Aplikasi CATU';
       else if (dto.roleCode === 'PENGURUS_LINGKUNGAN') approvalTargetMsg = 'Admin Aplikasi CATU';
 
@@ -1443,7 +1443,7 @@ export class AuthService {
         );
         if (existingKepala.length > 0) {
           throw new BadRequestException(
-            `Paroki ini sudah memiliki Kepala Romo Paroki aktif (${existingKepala[0].full_name}). Hanya boleh ada 1 Kepala per paroki.`,
+            `Paroki ini sudah memiliki Ketua Romo Paroki aktif (${existingKepala[0].full_name}). Hanya boleh ada 1 Ketua per paroki.`,
           );
         }
       }
@@ -1665,7 +1665,7 @@ export class AuthService {
             );
             if (existingApproved.length > 0) {
               throw new BadRequestException(
-                `Gagal menyetujui akun: Paroki ini sudah memiliki Kepala Romo Paroki aktif (${existingApproved[0].full_name}). Hanya boleh ada 1 Kepala per paroki.`,
+                `Gagal menyetujui akun: Paroki ini sudah memiliki Ketua Romo Paroki aktif (${existingApproved[0].full_name}). Hanya boleh ada 1 Ketua per paroki.`,
               );
             }
           }

@@ -927,7 +927,7 @@ class ApiService {
     return [];
   }
 
-  // ── Romo Approval System (Kepala Romo Paroki & Ketua Romo Ordo) ──
+  // ── Romo Approval System (Ketua Romo Paroki & Ketua Romo Ordo) ──
   static Future<List<Map<String, dynamic>>> getPendingRomoList({
     int? romoUserId,
     int? parokiId,

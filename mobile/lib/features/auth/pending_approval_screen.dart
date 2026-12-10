@@ -148,7 +148,7 @@ class _PendingApprovalScreenState extends State<PendingApprovalScreen>
     if (role == 'ROMO_ORDO') {
       return romoPos == 'KETUA_ROMO' ? 'Admin Aplikasi CATU' : 'Ketua Romo Ordo / Admin Aplikasi CATU';
     } else if (role == 'ROMO_PAROKI') {
-      return romoPos == 'KETUA_ROMO' ? 'Admin Aplikasi CATU' : 'Kepala Romo Paroki / Admin Aplikasi CATU';
+      return romoPos == 'KETUA_ROMO' ? 'Admin Aplikasi CATU' : 'Ketua Romo Paroki / Admin Aplikasi CATU';
     } else if (role == 'PENGURUS_LINGKUNGAN') {
       return 'Admin Aplikasi CATU';
     } else if (role == 'UMAT') {
@@ -164,8 +164,8 @@ class _PendingApprovalScreenState extends State<PendingApprovalScreen>
           : 'Pendaftaran Romo Ordo akan diverifikasi oleh Ketua Romo Ordo atau Admin Aplikasi CATU sebelum akun aktif.';
     } else if (role == 'ROMO_PAROKI') {
       return romoPos == 'KETUA_ROMO'
-          ? 'Pendaftaran Kepala Romo Paroki akan diverifikasi oleh Admin Aplikasi CATU sebelum akun aktif.'
-          : 'Pendaftaran Romo Paroki akan diverifikasi oleh Kepala Romo Paroki atau Admin Aplikasi CATU sebelum akun aktif.';
+          ? 'Pendaftaran Ketua Romo Paroki akan diverifikasi oleh Admin Aplikasi CATU sebelum akun aktif.'
+          : 'Pendaftaran Romo Paroki akan diverifikasi oleh Ketua Romo Paroki atau Admin Aplikasi CATU sebelum akun aktif.';
     } else if (role == 'PENGURUS_LINGKUNGAN') {
       return 'Pendaftaran Pengurus Lingkungan akan diverifikasi oleh Admin Aplikasi CATU sebelum akun aktif.';
     }
@@ -290,7 +290,7 @@ class _PendingApprovalScreenState extends State<PendingApprovalScreen>
     String? positionDisplay;
     if (role == 'ROMO_ORDO' || role == 'ROMO_PAROKI') {
       if (romoPos == 'KETUA_ROMO') {
-        positionDisplay = role == 'ROMO_ORDO' ? 'Ketua / Superior Ordo' : 'Kepala Romo Paroki';
+        positionDisplay = role == 'ROMO_ORDO' ? 'Ketua / Superior Ordo' : 'Ketua Romo Paroki';
       } else if (romoPos == 'ROMO_BIASA') {
         positionDisplay = 'Romo Rekan / Anggota';
       }

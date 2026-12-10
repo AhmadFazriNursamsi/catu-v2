@@ -6,9 +6,9 @@
  *  - Umat biasa            -> hanya Pengurus Lingkungan di lingkungan yang sama.
  *  - Pengurus Lingkungan   -> hanya Ketua Lingkungan (atau penyetuju yang ditunjuk) di lingkungan yang sama.
  *  - Koordinator           -> hanya Admin. Koordinator sendiri tidak menyetujui akun apa pun.
- *  - Romo Paroki biasa     -> Kepala Romo Paroki yang sama.
+ *  - Romo Paroki biasa     -> Ketua Romo Paroki yang sama.
  *  - Romo Ordo biasa       -> Ketua Romo Ordo yang sama.
- *  - Kepala / Ketua Romo   -> hanya Admin.
+ *  - Ketua Romo   -> hanya Admin.
  * Tidak seorang pun boleh memproses akunnya sendiri, dan hanya akun PENDING_APPROVAL yang dapat diproses
  * (Admin boleh mengaktifkan kembali akun REJECTED).
  */
@@ -62,7 +62,7 @@ export function decideApproval(actor: ApprovalAccount, target: ApprovalAccount, 
   if (isKoordinator(target)) return deny('Pendaftaran Koordinator hanya dapat diproses Admin.');
 
   if (target.roleCode === 'ROMO_PAROKI') {
-    if (isLeaderRomo(target)) return deny('Pendaftaran Kepala Romo Paroki hanya dapat diproses Admin.');
+    if (isLeaderRomo(target)) return deny('Pendaftaran Ketua Romo Paroki hanya dapat diproses Admin.');
     return actor.roleCode === 'ROMO_PAROKI' && isLeaderRomo(actor) && active(actor) && same(actor.parokiId, target.parokiId) ? { allowed: true } : outOfScope;
   }
   if (target.roleCode === 'ROMO_ORDO') {

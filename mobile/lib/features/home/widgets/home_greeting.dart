@@ -18,7 +18,7 @@ String homeGreeting(Map<String, dynamic> user, String name) {
 
 String _titleCase(String s) => s.trim().split(RegExp(r'\s+')).map((w) => w.isEmpty ? w : '${w[0].toUpperCase()}${w.substring(1).toLowerCase()}').join(' ');
 
-/// Jabatan pada beranda: Romo -> Romo Paroki / Kepala Romo Paroki / Romo Ordo / Ketua Romo Ordo;
+/// Jabatan pada beranda: Romo -> Romo Paroki / Ketua Romo Paroki / Romo Ordo / Ketua Romo Ordo;
 /// pengurus -> jabatannya (mis. "Ketua Lingkungan", "Sekretaris Lingkungan"); Koordinator -> "Koordinator Keuskupan";
 /// umat biasa -> "Umat" / "Umat Pendatang".
 String homeRoleTitle(Map<String, dynamic> user) {
@@ -27,7 +27,7 @@ String homeRoleTitle(Map<String, dynamic> user) {
   final pengurusPos = (user['pengurusPosition'] ?? user['pengurus_position'] ?? '').toString().trim();
   final leader = RegExp(r'KETUA|KEPALA|SUPERIOR').hasMatch(romoPos);
 
-  if (role == 'ROMO_PAROKI') return leader ? 'Kepala Romo Paroki' : 'Romo Paroki';
+  if (role == 'ROMO_PAROKI') return leader ? 'Ketua Romo Paroki' : 'Romo Paroki';
   if (role == 'ROMO_ORDO') return leader ? 'Ketua Romo Ordo' : 'Romo Ordo';
   if (role.contains('KOORDINATOR') || pengurusPos.toLowerCase().contains('koordinator')) return 'Koordinator Keuskupan';
   if (pengurusPos.isNotEmpty) {

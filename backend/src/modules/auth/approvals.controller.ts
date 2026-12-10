@@ -111,7 +111,7 @@ export class ApprovalsController {
 
   @Get('romo/pending-romo')
   @Roles(...APPROVER_ROLES)
-  @ApiOperation({ summary: 'Daftar Romo Baru yang Menunggu Persetujuan Kepala Romo Paroki / Ketua Romo Ordo' })
+  @ApiOperation({ summary: 'Daftar Romo Baru yang Menunggu Persetujuan Ketua Romo Paroki / Ketua Romo Ordo' })
   async getRomoPendingRomo(
     @CurrentUser() user: AuthUser,
     @Query('romoUserId') romoUserId?: string,
@@ -127,7 +127,7 @@ export class ApprovalsController {
 
   @Post('romo/process-approval')
   @Roles(...APPROVER_ROLES)
-  @ApiOperation({ summary: 'Proses Persetujuan Romo oleh Kepala Romo Paroki / Ketua Romo Ordo' })
+  @ApiOperation({ summary: 'Proses Persetujuan Romo oleh Ketua Romo Paroki / Ketua Romo Ordo' })
   async processRomoApproval(@CurrentUser() user: AuthUser, @Body() body: ProcessApprovalDto) {
     assertRejectionReason(body.action, body.rejectionReason);
     await this.policy.authorize(user.sub, body.targetUserId, body.action);
