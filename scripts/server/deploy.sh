@@ -75,20 +75,24 @@ health_ok() { # health menjawab ok DAN berasal dari proses baru (uptime < batas 
   [ -n "$up" ] && [ "$up" -le "$max_uptime" ]
 }
 
-wait_health() {
-  local started="$1" i
+is_backend() { case "$1" in *backend*) return 0 ;; *) return 1 ;; esac; }
+
+wait_health() { # $2 = 1: health wajib dari proses backend baru; 0: backend tidak diganti, cukup health ok
+  local started="$1" fresh="${2:-1}" i
   for i in $(seq 1 "$HEALTH_TRIES"); do
-    if health_ok "$(( $(date +%s) - started + 5 ))"; then return 0; fi
+    if [ "$fresh" = 1 ]; then health_ok "$(( $(date +%s) - started + 5 ))" && return 0
+    else health_ok "" && return 0; fi
     sleep "$HEALTH_SLEEP"
   done
   return 1
 }
 
 restore_images() { # $1 = STAMP
-  local ref tag_ref
+  local ref tag_ref fresh=0
   for ref in $IMAGES; do
     tag_ref=$(retag "$ref" "rollback-$1")
     if docker image inspect "$tag_ref" >/dev/null 2>&1; then
+      is_backend "$ref" && [ "$(running_id "$ref")" != "$(image_id "$tag_ref")" ] && fresh=1
       docker tag "$tag_ref" "$ref"; say "Dikembalikan: $ref <- rollback-$1"
     else
       say "Peringatan: $tag_ref tidak ada, $ref dibiarkan."
@@ -96,7 +100,7 @@ restore_images() { # $1 = STAMP
   done
   local started; started=$(date +%s)
   docker compose up -d
-  if wait_health "$started"; then say "Layanan kembali sehat dengan image rollback-$1."; else say "Health masih gagal setelah mundur. Periksa: docker compose logs backend --tail 100"; return 1; fi
+  if wait_health "$started" "$fresh"; then say "Layanan kembali sehat dengan image rollback-$1."; else say "Health masih gagal setelah mundur. Periksa: docker compose logs backend --tail 100"; return 1; fi
 }
 
 # ---------------------------------------------------------------- --check
@@ -136,10 +140,14 @@ done
 # 2. Ambil image baru; berhenti bila tidak ada yang berubah.
 docker compose pull
 CHANGED=0
+BACKEND_CHANGED=0
 for ref in $IMAGES; do
   before=$(grep "^$ref " "$DIR/images-before.txt" | cut -d' ' -f2); after=$(image_id "$ref")
   echo "$ref $after" >> "$DIR/images-after.txt"
-  if [ "$before" != "$after" ]; then CHANGED=1; say "Baru: $ref (${before:7:12} -> ${after:7:12})"; fi
+  if [ "$before" != "$after" ]; then
+    CHANGED=1; is_backend "$ref" && BACKEND_CHANGED=1
+    say "Baru: $ref (${before:7:12} -> ${after:7:12})"
+  fi
 done
 if [ "$CHANGED" = 0 ]; then
   say "Tidak ada image baru. Tidak ada yang diubah."
@@ -161,11 +169,12 @@ cp docker-compose.yml "$DIR/"; cp .env "$DIR/env.bak"; chmod 600 "$DIR/env.bak" 
 touch "$DIR/.deploy-backup"
 say "Cadangan: $DIR/catu-db.dump ($(du -h "$DIR/catu-db.dump" | cut -f1), $TABLES tabel)"
 
-# 4. Jalankan versi baru dan tunggu health dari proses baru.
+# 4. Jalankan versi baru dan tunggu health (dari proses baru bila image backend ikut berganti;
+#    bila hanya admin web yang berganti, backend tidak di-restart sehingga uptime-nya tetap lama).
 STARTED=$(date +%s)
 docker compose up -d
-if wait_health "$STARTED"; then
-  say "BERHASIL. Health ok dari proses baru."
+if wait_health "$STARTED" "$BACKEND_CHANGED"; then
+  if [ "$BACKEND_CHANGED" = 1 ]; then say "BERHASIL. Health ok dari proses baru."; else say "BERHASIL. Backend tidak berganti; health ok."; fi
 else
   say "Health gagal dalam $((HEALTH_TRIES * HEALTH_SLEEP)) detik. Log backend:"
   docker compose logs backend --tail 60 || true
