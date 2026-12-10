@@ -4,8 +4,6 @@ enum ChatTimeFilter { threeDays, sevenDays, thirtyDays, all }
 
 enum ChatCategoryFilter { all, kedukaan, perminyakan }
 
-enum ChatReadFilter { all, unread, read }
-
 extension ChatTimeFilterX on ChatTimeFilter {
   /// Batas umur pesan terakhir (hari); null = semua waktu.
   int? get maxDays => const {ChatTimeFilter.threeDays: 3, ChatTimeFilter.sevenDays: 7, ChatTimeFilter.thirtyDays: 30}[this];
@@ -18,18 +16,11 @@ extension ChatTimeFilterX on ChatTimeFilter {
   }
 }
 
-extension ChatReadFilterX on ChatReadFilter {
-  String get label => const {ChatReadFilter.all: 'Semua Status', ChatReadFilter.unread: 'Belum Dibaca', ChatReadFilter.read: 'Sudah Dibaca'}[this]!;
-}
-
-/// Saring berdasarkan waktu dan status baca.
-/// Chat yang masih punya pesan belum dibaca selalu lolos saringan waktu agar tidak terlewat.
-bool chatPassesTimeAndRead(ChatGroupItem g, DateTime now, ChatTimeFilter time, ChatReadFilter read) {
-  final unread = g.unreadCount > 0;
-  if (read == ChatReadFilter.unread && !unread) return false;
-  if (read == ChatReadFilter.read && unread) return false;
+/// Saring berdasarkan waktu pesan terakhir (chat yang belum punya pesan tetap tampil).
+bool chatPassesTime(ChatGroupItem g, DateTime now, ChatTimeFilter time) {
   final maxDays = time.maxDays;
+  if (maxDays == null) return true;
   final dt = g.lastMessageDateTime;
-  if (maxDays == null || unread || dt == null) return true;
-  return now.difference(dt).inDays <= maxDays;
+  if (dt == null) return true;
+  return now.difference(dt) <= Duration(days: maxDays);
 }
