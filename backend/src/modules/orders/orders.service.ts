@@ -514,8 +514,9 @@ export class OrdersService {
       JOIN roles r ON u.role_id = r.id
       LEFT JOIN paroki par ON p.paroki_id = par.id
       LEFT JOIN ordo ord ON p.ordo_id = ord.id
-      WHERE (r.code LIKE '%ROMO%' OR r.code = 'ROMO_PAROKI' OR r.code = 'ROMO_ORDO')
-        AND u.is_active = true
+      WHERE r.code IN ('ROMO_PAROKI', 'ROMO_ORDO')
+        AND u.account_status = 'APPROVED'
+        AND u.is_active IS NOT FALSE
       ORDER BY p.full_name ASC
     `;
     return await this.dataSource.query(query);
@@ -1021,6 +1022,16 @@ export class OrdersService {
 
     if (externalRomoName && externalRomoName.trim().length > 0) {
       return await this._handoverToExternalRomo(order, { ...dto, reason: effectiveReason }, prevRomoName, targetItemName);
+    }
+
+    // Romo pengganti internal wajib Romo aktif (disetujui & tidak dinonaktifkan), sama dengan daftar pilihan.
+    const activeTarget = await this.dataSource.query(
+      `SELECT 1 FROM auth_users u JOIN roles r ON r.id = u.role_id
+        WHERE u.id = $1 AND r.code IN ('ROMO_PAROKI', 'ROMO_ORDO') AND u.account_status = 'APPROVED' AND u.is_active IS NOT FALSE`,
+      [targetRomoId],
+    );
+    if (activeTarget.length === 0) {
+      throw new BadRequestException('Romo pengganti tidak aktif. Pilih Romo lain yang masih aktif.');
     }
 
     const newRomoProf = await this.dataSource.query(`SELECT full_name FROM user_profiles WHERE user_id = $1`, [targetRomoId]);
