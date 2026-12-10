@@ -7,7 +7,7 @@ const EDIT_ROLE_LABELS = {
   UMAT_PENDATANG: 'Umat Pendatang',
   PENGURUS_LINGKUNGAN: 'Pengurus Lingkungan',
   KOORDINATOR: 'Koordinator Keuskupan',
-  ROMO_PAROKI: 'Romo Paroki (Diosesan)',
+  ROMO_PAROKI: 'Romo Paroki',
   ROMO_ORDO: 'Romo Ordo',
 };
 
