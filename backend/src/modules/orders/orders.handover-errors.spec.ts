@@ -21,4 +21,17 @@ describe('OrdersService.handoverOrder penolakan', () => {
     const row = { id: 1, order_number: 'X', user_id: 4, status: 'CONFIRMED', accepted_romo_id: 99, paroki_id: 1 };
     await expect(make([row]).handoverOrder('1', dto)).rejects.toBeInstanceOf(ForbiddenException);
   });
+
+  it('melempar 400 bila Romo pengganti internal tidak aktif', async () => {
+    const row = { id: 1, order_number: 'X', user_id: 4, status: 'CONFIRMED', accepted_romo_id: 6, paroki_id: 1 };
+    const ds: any = {
+      query: jest.fn().mockImplementation(async (sql: string) => {
+        if (sql.includes('FROM orders WHERE id = $1') && sql.includes('order_number')) return [row];
+        if (sql.includes('FROM user_profiles')) return [{ full_name: 'Romo A' }];
+        return []; // belum pernah menerima limpahan; Romo tujuan tidak aktif
+      }),
+    };
+    const svc = new OrdersService(ds, {} as any, {} as any, {} as any);
+    await expect(svc.handoverOrder('1', dto)).rejects.toThrow('Romo pengganti tidak aktif');
+  });
 });
