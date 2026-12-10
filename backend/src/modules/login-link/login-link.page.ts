@@ -24,7 +24,7 @@ h1{font-size:20px;margin:0 0 8px}p{font-size:14px;color:#475569;line-height:1.5}
 <body><main><h1>Masuk ke CATU</h1>
 <p>Ketuk tombol di bawah untuk masuk otomatis, lalu Anda diminta membuat kata sandi baru.</p>
 ${open}
-<a class="btn alt" href="/api/public/apk">Unduh aplikasi CATU</a>
+<a class="btn alt" href="https://play.google.com/store/apps/details?id=${appPackage()}">Unduh CATU di Play Store</a>
 <p>Tautan berlaku sekali pakai. Jika sudah tidak berlaku, masuk dengan nomor HP dan kata sandi sementara dari WhatsApp.</p>
 </main></body></html>`;
 }
