@@ -36,7 +36,6 @@ class _ChatListScreenState extends State<ChatListScreen> {
   // Filter state (Default: 7 Hari Terakhir)
   ChatTimeFilter _timeFilter = ChatTimeFilter.sevenDays;
   ChatCategoryFilter _categoryFilter = ChatCategoryFilter.all;
-  ChatReadFilter _readFilter = ChatReadFilter.all;
   bool _sortAscending = false;
 
   int? get _userId {
@@ -131,8 +130,8 @@ class _ChatListScreenState extends State<ChatListScreen> {
   List<ChatGroupItem> get _filteredGroups {
     final now = DateTime.now();
     var list = _chatGroups.where((g) {
-      // 1-2. Waktu & status baca
-      if (!chatPassesTimeAndRead(g, now, _timeFilter, _readFilter)) return false;
+      // 1. Waktu
+      if (!chatPassesTime(g, now, _timeFilter)) return false;
 
       // 3. Category filter
       if (_categoryFilter == ChatCategoryFilter.kedukaan) {
@@ -168,7 +167,6 @@ class _ChatListScreenState extends State<ChatListScreen> {
     HapticFeedback.mediumImpact();
     ChatTimeFilter tempTime = _timeFilter;
     ChatCategoryFilter tempCat = _categoryFilter;
-    ChatReadFilter tempRead = _readFilter;
 
     showModalBottomSheet(
       context: context,
@@ -217,7 +215,6 @@ class _ChatListScreenState extends State<ChatListScreen> {
                           setModalState(() {
                             tempTime = ChatTimeFilter.sevenDays;
                             tempCat = ChatCategoryFilter.all;
-                            tempRead = ChatReadFilter.all;
                           });
                         },
                         child: const Text('Reset', style: TextStyle(color: Color(0xFFDC2626))),
@@ -283,17 +280,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
                   ),
                   const SizedBox(height: 18),
 
-                  // ── Status Pesan ──
-                  Text(
-                    _totalUnreadCount > 0 ? 'Status Pesan · $_totalUnreadCount pesan baru' : 'Status Pesan',
-                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Color(0xFF64748B)),
-                  ),
-                  const SizedBox(height: 8),
-                  Wrap(spacing: 8, runSpacing: 8, children: [
-                    for (final r in ChatReadFilter.values)
-                      _buildModalFilterChip(label: r.label, selected: tempRead == r, onSelected: () => setModalState(() => tempRead = r)),
-                  ]),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 2),
 
                   // Action Buttons
                   SizedBox(
@@ -304,7 +291,6 @@ class _ChatListScreenState extends State<ChatListScreen> {
                         setState(() {
                           _timeFilter = tempTime;
                           _categoryFilter = tempCat;
-                          _readFilter = tempRead;
                         });
                         Navigator.pop(ctx);
                       },
@@ -479,17 +465,6 @@ class _ChatListScreenState extends State<ChatListScreen> {
                   ),
                   const SizedBox(width: 8),
                 ],
-                _buildQuickChip(
-                  label: _totalUnreadCount > 0 ? 'Belum Dibaca ($_totalUnreadCount)' : 'Belum Dibaca',
-                  selected: _readFilter == ChatReadFilter.unread,
-                  onTap: () => _toggleReadFilter(ChatReadFilter.unread),
-                ),
-                const SizedBox(width: 8),
-                _buildQuickChip(
-                  label: 'Sudah Dibaca',
-                  selected: _readFilter == ChatReadFilter.read,
-                  onTap: () => _toggleReadFilter(ChatReadFilter.read),
-                ),
                 if (_categoryFilter != ChatCategoryFilter.all) ...[
                   const SizedBox(width: 8),
                   Chip(
@@ -538,13 +513,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
 
   bool get _hasActiveFilters {
     return _timeFilter != ChatTimeFilter.sevenDays ||
-        _categoryFilter != ChatCategoryFilter.all ||
-        _readFilter != ChatReadFilter.all;
-  }
-
-  void _toggleReadFilter(ChatReadFilter f) {
-    HapticFeedback.selectionClick();
-    setState(() => _readFilter = _readFilter == f ? ChatReadFilter.all : f);
+        _categoryFilter != ChatCategoryFilter.all;
   }
 
   Widget _buildQuickChip({
@@ -619,22 +588,17 @@ class _ChatListScreenState extends State<ChatListScreen> {
             Icon(Icons.chat_bubble_outline_rounded, size: 54, color: Colors.grey.shade300),
             const SizedBox(height: 12),
             Text(
-              _readFilter != ChatReadFilter.all
-                  ? 'Tidak ada pesan dengan status "${_readFilter.label}".'
-                  : _timeFilter.maxDays != null
-                      ? 'Tidak ada pesan dalam ${_timeFilter.maxDays} hari terakhir.'
-                      : 'Belum ada pesan chat pelayanan.',
+              _timeFilter.maxDays != null
+                  ? 'Tidak ada pesan dalam ${_timeFilter.maxDays} hari terakhir.'
+                  : 'Belum ada pesan chat pelayanan.',
               style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Color(0xFF64748B)),
               textAlign: TextAlign.center,
             ),
-            if (_timeFilter != ChatTimeFilter.all || _readFilter != ChatReadFilter.all) ...[
+            if (_timeFilter != ChatTimeFilter.all) ...[
               const SizedBox(height: 14),
               OutlinedButton.icon(
                 onPressed: () {
-                  setState(() {
-                    _timeFilter = ChatTimeFilter.all;
-                    _readFilter = ChatReadFilter.all;
-                  });
+                  setState(() => _timeFilter = ChatTimeFilter.all);
                 },
                 icon: const Icon(Icons.history_rounded, size: 16, color: Color(0xFF1E5399)),
                 label: const Text(
