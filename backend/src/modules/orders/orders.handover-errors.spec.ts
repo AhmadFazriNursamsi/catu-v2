@@ -34,4 +34,13 @@ describe('OrdersService.handoverOrder penolakan', () => {
     const svc = new OrdersService(ds, {} as any, {} as any, {} as any);
     await expect(svc.handoverOrder('1', dto)).rejects.toThrow('Romo pengganti tidak aktif');
   });
+
+  it('daftar Ganti Romo hanya Romo aktif dengan jabatan aktif', async () => {
+    const ds: any = { query: jest.fn().mockResolvedValue([]) };
+    await new OrdersService(ds, {} as any, {} as any, {} as any).getAvailableRomos();
+    const sql: string = ds.query.mock.calls[0][0];
+    expect(sql).toContain("account_status = 'APPROVED'");
+    expect(sql).toContain('is_jabatan_active IS NOT FALSE');
+    expect(sql).toContain('jabatan_end_year');
+  });
 });
