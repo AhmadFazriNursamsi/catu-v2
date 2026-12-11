@@ -9,6 +9,10 @@ import { orderStatusFromItemsSql } from '../order-rules/order-status-derive';
 import { ExternalRomoWaService } from './external-romo-wa.service';
 import { OrderEventsService } from '../order-events/order-events.service';
 import { isLintasParoki } from '../order-rules/lintas-paroki';
+/** Jabatan Romo masih aktif: tidak dinonaktifkan dan masa jabatannya belum lewat (sama dengan lencana "Tidak Aktif" di web admin). */
+const ROMO_JABATAN_AKTIF = `p.is_jabatan_active IS NOT FALSE
+        AND COALESCE(p.jabatan_end_year, NULLIF(substring(p.jabatan_end_date from '(\\d{4})'), '')::int, 9999) >= EXTRACT(YEAR FROM CURRENT_DATE)::int`;
+
 @Injectable()
 export class OrdersService {
   constructor(@InjectDataSource() private readonly dataSource: DataSource, private readonly fcmService: FcmService, private readonly escalation: EscalationSettingsService, private readonly events: OrderEventsService, @Optional() private readonly externalWa?: ExternalRomoWaService) {}
@@ -517,6 +521,7 @@ export class OrdersService {
       WHERE r.code IN ('ROMO_PAROKI', 'ROMO_ORDO')
         AND u.account_status = 'APPROVED'
         AND u.is_active IS NOT FALSE
+        AND ${ROMO_JABATAN_AKTIF}
       ORDER BY p.full_name ASC
     `;
     return await this.dataSource.query(query);
@@ -1026,8 +1031,9 @@ export class OrdersService {
 
     // Romo pengganti internal wajib Romo aktif (disetujui & tidak dinonaktifkan), sama dengan daftar pilihan.
     const activeTarget = await this.dataSource.query(
-      `SELECT 1 FROM auth_users u JOIN roles r ON r.id = u.role_id
-        WHERE u.id = $1 AND r.code IN ('ROMO_PAROKI', 'ROMO_ORDO') AND u.account_status = 'APPROVED' AND u.is_active IS NOT FALSE`,
+      `SELECT 1 FROM auth_users u JOIN roles r ON r.id = u.role_id JOIN user_profiles p ON p.user_id = u.id
+        WHERE u.id = $1 AND r.code IN ('ROMO_PAROKI', 'ROMO_ORDO') AND u.account_status = 'APPROVED' AND u.is_active IS NOT FALSE
+          AND ${ROMO_JABATAN_AKTIF}`,
       [targetRomoId],
     );
     if (activeTarget.length === 0) {
