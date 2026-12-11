@@ -9,6 +9,7 @@ import '../../core/services/auth_service.dart';
 import 'kunjungan_detail_screen.dart';
 import 'kunjungan_delete_dialog.dart';
 import 'kunjungan_dialog.dart';
+import 'kunjungan_rebuild.dart';
 import 'umat_dashboard_view.dart';
 
 class UmatPendatangDashboardView extends StatefulWidget {
@@ -36,6 +37,8 @@ class _UmatPendatangDashboardViewState extends State<UmatPendatangDashboardView>
   String _activeKota = 'KOTA YOGYAKARTA';
   List<Map<String, dynamic>> _history = [];
   Map<String, dynamic> _userData = {};
+  Set<String> _deletedIds = {}; // kunjungan yang dihapus pengguna: jangan disusun ulang dari pesanan
+  bool _loaded = false;
 
   String get _storageKey => 'kunjungan_pendatang_${widget.user['id'] ?? widget.user['userId'] ?? 'pendatang'}';
 
@@ -43,7 +46,34 @@ class _UmatPendatangDashboardViewState extends State<UmatPendatangDashboardView>
   void initState() {
     super.initState();
     _userData = Map<String, dynamic>.from(widget.user);
+    widget.ordersLive?.addListener(_onOrdersChanged);
     _loadSavedData();
+  }
+
+  @override
+  void didUpdateWidget(covariant UmatPendatangDashboardView old) {
+    super.didUpdateWidget(old);
+    if (old.ordersLive != widget.ordersLive) {
+      old.ordersLive?.removeListener(_onOrdersChanged);
+      widget.ordersLive?.addListener(_onOrdersChanged);
+    }
+    if (!identical(old.orders, widget.orders)) _onOrdersChanged();
+  }
+
+  @override
+  void dispose() {
+    widget.ordersLive?.removeListener(_onOrdersChanged);
+    super.dispose();
+  }
+
+  List<Order> get _currentOrders => widget.ordersLive?.value ?? widget.orders;
+
+  void _onOrdersChanged() {
+    if (!_loaded || !mounted) return;
+    final added = rebuildKunjunganFromOrders(_history, _currentOrders, _deletedIds);
+    if (added.isEmpty) return;
+    setState(() => _history = [..._history, ...added]);
+    _persistData();
   }
 
   Future<void> _loadSavedData() async {
@@ -68,6 +98,7 @@ class _UmatPendatangDashboardViewState extends State<UmatPendatangDashboardView>
       if (raw != null) {
         final decoded = jsonDecode(raw);
         if (decoded is Map<String, dynamic>) {
+          _deletedIds = (decoded['deleted'] as List? ?? []).map((e) => e.toString()).toSet();
           final rawList = (decoded['history'] as List? ?? []).map((e) => Map<String, dynamic>.from(e as Map)).where((h) => h['id'] != 'kunj_init').toList(); // buang data contoh lama
           final List<Map<String, dynamic>> deduped = [];
           for (final h in rawList) {
@@ -83,16 +114,17 @@ class _UmatPendatangDashboardViewState extends State<UmatPendatangDashboardView>
             _history = deduped;
           });
           _persistData();
-          return;
         }
       }
     } catch (_) {}
+    _loaded = true;
+    _onOrdersChanged();
   }
 
   Future<void> _persistData() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(_storageKey, jsonEncode({'provinsi': _activeProvinsi, 'kota': _activeKota, 'history': _history}));
+      await prefs.setString(_storageKey, jsonEncode({'provinsi': _activeProvinsi, 'kota': _activeKota, 'history': _history, 'deleted': _deletedIds.toList()}));
     } catch (_) {}
   }
 
@@ -145,7 +177,11 @@ class _UmatPendatangDashboardViewState extends State<UmatPendatangDashboardView>
   Future<void> _deleteHistory(int idx) async {
     final item = _history[idx];
     if (!await confirmDeleteKunjungan(context, item, _ordersOfKunjungan(item)) || !mounted || idx >= _history.length || _history[idx] != item) return;
-    setState(() => _history.removeAt(idx));
+    setState(() {
+      _history.removeAt(idx);
+      final id = item['id']?.toString() ?? '';
+      if (id.isNotEmpty) _deletedIds.add(id);
+    });
     _persistData();
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: const Text('Riwayat kunjungan dihapus'), behavior: SnackBarBehavior.floating, duration: const Duration(seconds: 1), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8))));
   }
@@ -238,7 +274,7 @@ class _UmatPendatangDashboardViewState extends State<UmatPendatangDashboardView>
               if (_history.isNotEmpty) {
                 tu['kunjungan'] = _history.first;
                 tu['provinsi'] = tu['kota'] = tu['alamat'] = tu['alamat_kunjungan'] = _history.first['alamat'];
-                tu['provinsi'] = _history.first['provinsi']; tu['kota'] = _history.first['kota'];
+                tu['provinsi'] = _history.first['provinsi'] ?? ''; tu['kota'] = _history.first['kota'];
               }
               Navigator.push(context, MaterialPageRoute(builder: (_) => _live((orders) => UmatDashboardView(user: tu, orders: orders, onRefresh: widget.onRefresh, onLogout: widget.onLogout)))).then((_) { widget.onRefresh(); _loadSavedData(); });
             },
@@ -297,7 +333,7 @@ class _UmatPendatangDashboardViewState extends State<UmatPendatangDashboardView>
                             ),
                             const SizedBox(height: 4),
                             Text(item['alamat']?.toString() ?? '', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Color(0xFF0F172A))),
-                            Text('${item['kota'] ?? ''}, ${item['provinsi'] ?? ''}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+                            Text([item['kota'], item['provinsi']].map((v) => (v ?? '').toString().trim()).where((v) => v.isNotEmpty).join(', '), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
                           ],
                         ),
                       ),

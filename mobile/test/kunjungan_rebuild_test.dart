@@ -1,0 +1,30 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:catu_mobile/core/models/models.dart';
+import 'package:catu_mobile/features/home/kunjungan_rebuild.dart';
+
+Order _order(int id, String notes, {String lokasi = 'bek', String kota = 'KABUPATEN BEKASI', String tgl = '2026-12-11'}) =>
+    Order.fromJson({'id': id, 'notes': notes, 'location_name': lokasi, 'kabupaten_kota_name': kota, 'scheduled_date': tgl, 'status': 'PENDING'});
+
+void main() {
+  test('kunjungan yang hilang disusun ulang dari pesanan', () {
+    final orders = [
+      _order(1, 'x [KunjunganId: kunj_1796874166681]'),
+      _order(2, '[KunjunganId: kunj_1796874166681] y'),
+      _order(3, '[KunjunganId: kunj_1796000000000]', lokasi: 'Gereja A', kota: 'KOTA BANDUNG'),
+      _order(4, 'tanpa kunjungan'),
+    ];
+    final out = rebuildKunjunganFromOrders([], orders, {});
+    expect(out.length, 2);
+    expect(out.first['id'], 'kunj_1796874166681'); // terbaru di atas
+    expect(out.first['orderIds'], [1, 2]);
+    expect(out.first['alamat'], 'bek');
+    expect(out.first['kota'], 'KABUPATEN BEKASI');
+    expect(out.first['tanggal'], isNotEmpty);
+  });
+
+  test('tidak menambah yang sudah ada atau yang dihapus pengguna', () {
+    final orders = [_order(1, '[KunjunganId: kunj_1]'), _order(2, '[KunjunganId: kunj_2]')];
+    final out = rebuildKunjunganFromOrders([{'id': 'kunj_1'}], orders, {'kunj_2'});
+    expect(out, isEmpty);
+  });
+}
