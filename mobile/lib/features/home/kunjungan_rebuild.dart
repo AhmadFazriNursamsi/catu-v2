@@ -39,3 +39,43 @@ List<Map<String, dynamic>> rebuildKunjunganFromOrders(List<Map<String, dynamic>>
   rebuilt.sort((a, b) => ts(b).compareTo(ts(a)));
   return rebuilt;
 }
+
+int _ts(Map<String, dynamic> h) => int.tryParse((h['id'] ?? '').toString().replaceFirst('kunj_', '')) ?? 0;
+
+/// Hasil penggabungan riwayat di HP dengan salinan di server.
+class KunjunganSync {
+  final List<Map<String, dynamic>> history; // yang ditampilkan
+  final Set<String> deletedIds; // gabungan tanda hapus HP + server
+  final List<Map<String, dynamic>> toUpload; // ada di HP, belum ada di server
+  final List<String> toDelete; // dihapus di HP, di server masih aktif
+  const KunjunganSync(this.history, this.deletedIds, this.toUpload, this.toDelete);
+}
+
+/// Gabungkan riwayat HP dengan server: kunjungan dari server yang belum ada di HP ditambahkan, yang dihapus di salah
+/// satu sisi tidak ditampilkan, dan yang belum tersimpan di server dikembalikan untuk diunggah.
+KunjunganSync mergeKunjunganWithServer(List<Map<String, dynamic>> local, Set<String> localDeleted, List<Map<String, dynamic>> server) {
+  final serverDeleted = server.where((s) => s['deleted'] == true).map((s) => s['id'].toString()).toSet();
+  final serverActive = {for (final s in server.where((s) => s['deleted'] != true)) s['id'].toString(): s};
+  final deleted = {...localDeleted, ...serverDeleted};
+  final history = <Map<String, dynamic>>[];
+  final seen = <String>{};
+  for (final h in local) {
+    final id = (h['id'] ?? '').toString();
+    if (deleted.contains(id) || !seen.add(id)) continue;
+    history.add(h);
+  }
+  for (final s in serverActive.values) {
+    final id = s['id'].toString();
+    if (deleted.contains(id) || !seen.add(id)) continue;
+    history.add({'id': id, 'tanggal': s['tanggal'] ?? '', 'provinsi': s['provinsi'], 'kota': s['kota'], 'alamat': s['alamat'] ?? '', 'orderIds': <int>[]});
+  }
+  final indexed = history.asMap().entries.toList()
+    ..sort((a, b) {
+      final c = _ts(b.value).compareTo(_ts(a.value));
+      return c != 0 ? c : a.key.compareTo(b.key);
+    });
+  final sorted = indexed.map((e) => e.value).toList();
+  final toUpload = sorted.where((h) => !serverActive.containsKey(h['id'].toString())).toList();
+  final toDelete = localDeleted.where(serverActive.containsKey).toList();
+  return KunjunganSync(sorted, deleted, toUpload, toDelete);
+}

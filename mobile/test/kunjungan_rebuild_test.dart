@@ -27,4 +27,21 @@ void main() {
     final out = rebuildKunjunganFromOrders([{'id': 'kunj_1'}], orders, {'kunj_2'});
     expect(out, isEmpty);
   });
+
+  test('gabung dengan server: tambah dari server, unggah yang belum ada, hormati hapus', () {
+    final local = [
+      {'id': 'kunj_3000000000000', 'alamat': 'baru'},
+      {'id': 'kunj_1000000000000', 'alamat': 'dihapus di HP lain'},
+    ];
+    final server = [
+      {'id': 'kunj_2000000000000', 'tanggal': '1 Desember 2026', 'kota': 'KOTA BOGOR', 'alamat': 'dari server', 'deleted': false},
+      {'id': 'kunj_1000000000000', 'deleted': true},
+      {'id': 'kunj_4000000000000', 'alamat': 'dihapus di HP ini', 'deleted': false},
+    ];
+    final r = mergeKunjunganWithServer(local, {'kunj_4000000000000'}, server);
+    expect(r.history.map((h) => h['id']), ['kunj_3000000000000', 'kunj_2000000000000']);
+    expect(r.toUpload.map((h) => h['id']), ['kunj_3000000000000']);
+    expect(r.toDelete, ['kunj_4000000000000']);
+    expect(r.deletedIds, containsAll(['kunj_1000000000000', 'kunj_4000000000000']));
+  });
 }

@@ -7,13 +7,13 @@ class LanguageService {
 
   static const String _prefKey = 'user_language_code';
 
+  /// Aplikasi selalu memakai Bahasa Indonesia (menu pilihan bahasa sudah dihapus). Pilihan lama yang mungkin
+  /// tersimpan dari versi sebelumnya dibuang agar tidak ada pengguna yang terjebak di bahasa lain.
   static Future<void> init() async {
+    currentLanguage.value = 'id';
     try {
       final prefs = await SharedPreferences.getInstance();
-      final savedLang = prefs.getString(_prefKey);
-      if (savedLang != null && _translations.containsKey(savedLang)) {
-        currentLanguage.value = savedLang;
-      }
+      await prefs.remove(_prefKey);
     } catch (_) {}
   }
 
