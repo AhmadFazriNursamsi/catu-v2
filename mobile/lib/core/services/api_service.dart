@@ -725,6 +725,53 @@ class ApiService {
     return [];
   }
 
+  // ── Riwayat Kunjungan Umat Pendatang (disimpan di server agar tidak hilang saat ganti HP / pasang ulang) ──
+  /// null bila server tidak dapat dihubungi (aplikasi tetap memakai data di HP).
+  static Future<List<Map<String, dynamic>>?> getKunjunganPendatang() async {
+    try {
+      final res = await http.get(Uri.parse('$baseUrl/pendatang/kunjungan')).timeout(const Duration(seconds: 6));
+      if (res.statusCode == 200) {
+        final data = jsonDecode(res.body);
+        if (data is List) return data.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+      }
+    } catch (e) {
+      debugPrint('Error getKunjunganPendatang: $e');
+    }
+    return null;
+  }
+
+  static Future<bool> saveKunjunganPendatang(Map<String, dynamic> k) async {
+    final id = (k['id'] ?? '').toString();
+    if (id.isEmpty) return false;
+    try {
+      final res = await http.put(
+        Uri.parse('$baseUrl/pendatang/kunjungan/${Uri.encodeComponent(id)}'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({
+          'tanggal': (k['tanggal'] ?? '').toString(),
+          if (k['provinsi'] != null) 'provinsi': k['provinsi'].toString(),
+          if (k['kota'] != null) 'kota': k['kota'].toString(),
+          'alamat': (k['alamat'] ?? '').toString(),
+        }),
+      ).timeout(const Duration(seconds: 6));
+      return res.statusCode >= 200 && res.statusCode < 300;
+    } catch (e) {
+      debugPrint('Error saveKunjunganPendatang: $e');
+      return false;
+    }
+  }
+
+  static Future<bool> deleteKunjunganPendatang(String id) async {
+    if (id.isEmpty) return false;
+    try {
+      final res = await http.delete(Uri.parse('$baseUrl/pendatang/kunjungan/${Uri.encodeComponent(id)}')).timeout(const Duration(seconds: 6));
+      return res.statusCode >= 200 && res.statusCode < 300;
+    } catch (e) {
+      debugPrint('Error deleteKunjunganPendatang: $e');
+      return false;
+    }
+  }
+
   // 4d. Romo Handover / Ganti Romo
   static Future<Map<String, dynamic>> handoverServiceOrder(
     int orderId, {

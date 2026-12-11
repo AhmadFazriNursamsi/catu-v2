@@ -74,6 +74,9 @@ class _UmatPendatangDashboardViewState extends State<UmatPendatangDashboardView>
     if (added.isEmpty) return;
     setState(() => _history = [..._history, ...added]);
     _persistData();
+    for (final h in added) {
+      ApiService.saveKunjunganPendatang(h);
+    }
   }
 
   Future<void> _loadSavedData() async {
@@ -117,8 +120,27 @@ class _UmatPendatangDashboardViewState extends State<UmatPendatangDashboardView>
         }
       }
     } catch (_) {}
+    await _syncWithServer();
     _loaded = true;
     _onOrdersChanged();
+  }
+
+  /// Riwayat juga disimpan di server agar tidak hilang saat ganti HP / pasang ulang aplikasi.
+  Future<void> _syncWithServer() async {
+    final server = await ApiService.getKunjunganPendatang();
+    if (server == null || !mounted) return;
+    final sync = mergeKunjunganWithServer(_history, _deletedIds, server);
+    setState(() {
+      _history = sync.history;
+      _deletedIds = sync.deletedIds;
+    });
+    _persistData();
+    for (final h in sync.toUpload) {
+      ApiService.saveKunjunganPendatang(h);
+    }
+    for (final id in sync.toDelete) {
+      ApiService.deleteKunjunganPendatang(id);
+    }
   }
 
   Future<void> _persistData() async {
@@ -153,6 +175,7 @@ class _UmatPendatangDashboardViewState extends State<UmatPendatangDashboardView>
           if (_history.isNotEmpty && _history.first['tanggal'] == tanggal && _history.first['alamat'] == alamat && _history.first['kota'] == kota) return;
           setState(() { _activeProvinsi = provinsi; _activeKota = kota; _history.insert(0, item); });
           _persistData();
+          ApiService.saveKunjunganPendatang(item);
           ScaffoldMessenger.of(context).showSnackBar(SnackBar(
             content: const Row(children: [Icon(Icons.check_circle_rounded, color: Colors.white, size: 20), SizedBox(width: 10), Expanded(child: Text('Lokasi kunjungan berhasil disimpan!', style: TextStyle(fontWeight: FontWeight.bold)))]),
             backgroundColor: const Color(0xFF0D9488), behavior: SnackBarBehavior.floating, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)), duration: const Duration(seconds: 2),
@@ -170,6 +193,7 @@ class _UmatPendatangDashboardViewState extends State<UmatPendatangDashboardView>
         final idx = _history.indexWhere((h) => h['id'] == up['id'] || (h['tanggal'] == up['tanggal'] && h['alamat'] == up['alamat']));
         if (idx != -1) setState(() => _history[idx] = up);
         _persistData();
+        ApiService.saveKunjunganPendatang(up);
       },
     )))).then((_) => widget.onRefresh());
   }
@@ -183,6 +207,7 @@ class _UmatPendatangDashboardViewState extends State<UmatPendatangDashboardView>
       if (id.isNotEmpty) _deletedIds.add(id);
     });
     _persistData();
+    ApiService.deleteKunjunganPendatang(item['id']?.toString() ?? '');
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: const Text('Riwayat kunjungan dihapus'), behavior: SnackBarBehavior.floating, duration: const Duration(seconds: 1), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8))));
   }
 
