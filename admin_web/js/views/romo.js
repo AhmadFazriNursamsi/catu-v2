@@ -16,24 +16,36 @@ function getRomoOrdoPositionLabel(pos) {
   return 'Romo Ordo';
 }
 
+function romoBadge(text, tone) {
+  const c = { green: 'bg-emerald-50 text-emerald-800 border-emerald-200|bg-emerald-500', red: 'bg-rose-50 text-rose-700 border-rose-200|bg-rose-500' }[tone].split('|');
+  return `<span class="inline-flex items-center space-x-1.5 px-2.5 py-0.5 rounded-full ${c[0]} border font-bold text-[10.5px]"><span class="w-1.5 h-1.5 rounded-full ${c[1]}"></span><span>${text}</span></span>`;
+}
+
+// Status AKUN: dapat masuk & dipakai (disetujui dan tidak dinonaktifkan admin).
+function renderRomoAccountBadge(u) {
+  const active = u.is_active ?? u.isActive;
+  return active === false ? romoBadge('NONAKTIF', 'red') : romoBadge('AKTIF', 'green');
+}
+
+// Status JABATAN: hanya untuk Ketua Romo (punya masa jabatan); Romo biasa tidak punya masa jabatan.
 function renderRomoStatusBadge(u, isLeader) {
+  if (!isLeader) return '<span class="text-slate-400 font-semibold text-xs" title="Romo biasa tidak memiliki masa jabatan">—</span>';
   const currentYear = new Date().getFullYear();
   const endY = u.jabatan_end_year || (u.jabatan_end_date ? new Date(u.jabatan_end_date).getFullYear() : null);
-  const isExpired = isLeader && ((endY && endY < currentYear) || u.is_jabatan_active === false);
-  return isExpired
-    ? `<span class="inline-flex items-center space-x-1.5 px-2.5 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200 font-bold text-[10.5px]"><span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span><span>TIDAK AKTIF</span></span>`
-    : `<span class="inline-flex items-center space-x-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold text-[10.5px]"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span><span>AKTIF</span></span>`;
+  const isExpired = (endY && endY < currentYear) || u.is_jabatan_active === false;
+  return isExpired ? romoBadge('BERAKHIR', 'red') : romoBadge('AKTIF', 'green');
 }
 
 function renderRomoParokiTable(filtered) {
       return `<div class="overflow-x-auto">
-              <table class="w-full min-w-[760px] text-left text-xs">
+              <table class="w-full min-w-[860px] text-left text-xs">
                 <thead class="bg-slate-50 text-slate-600 font-bold border-b border-slate-200 tracking-wider uppercase text-[10.5px]">
                   <tr>
                     <th class="px-6 py-4">NAMA ROMO</th>
                     <th class="px-6 py-4">KOTA / DOMISILI</th>
                     <th class="px-6 py-4">PAROKI</th>
                     <th class="px-6 py-4">JABATAN PASTORAL</th>
+                    <th class="px-6 py-4 text-center">STATUS AKUN</th>
                     <th class="px-6 py-4 text-center">STATUS JABATAN</th>
                     <th class="px-6 py-4">NO. WHATSAPP</th>
                     <th class="px-6 py-4 text-right">AKSI</th>
@@ -42,7 +54,7 @@ function renderRomoParokiTable(filtered) {
                 <tbody class="divide-y divide-slate-100 font-medium text-slate-700">
                   ${filtered.length === 0 ? `
                     <tr>
-                      <td colspan="7" class="text-center py-16 text-slate-400 space-y-3">
+                      <td colspan="8" class="text-center py-16 text-slate-400 space-y-3">
                         <div class="w-14 h-14 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-center mx-auto text-slate-400">
                           <i data-lucide="church" class="w-7 h-7"></i>
                         </div>
@@ -63,6 +75,9 @@ function renderRomoParokiTable(filtered) {
                       </td>
                       <td class="px-6 py-4 font-semibold text-slate-800 text-xs">
                         <span>${escapeHtml(getRomoParokiPositionLabel(u.romo_position))}</span>
+                      </td>
+                      <td class="px-6 py-4 text-center">
+                        ${renderRomoAccountBadge(u)}
                       </td>
                       <td class="px-6 py-4 text-center">
                         ${renderRomoStatusBadge(u, (u.romo_position || '').toLowerCase().includes('kepala') || (u.romo_position || '').toUpperCase() === 'KETUA_ROMO')}
@@ -265,13 +280,14 @@ function renderRomoParokiTable(filtered) {
             </div>
 
             <div class="overflow-x-auto">
-              <table class="w-full min-w-[760px] text-left text-xs">
+              <table class="w-full min-w-[860px] text-left text-xs">
                 <thead class="bg-slate-50 text-slate-600 font-bold border-b border-slate-200 tracking-wider uppercase text-[10.5px]">
                   <tr>
                     <th class="px-6 py-4">NAMA ROMO</th>
                     <th class="px-6 py-4">KOTA / DOMISILI</th>
                     <th class="px-6 py-4">ORDO RELIGIUS</th>
                     <th class="px-6 py-4">JABATAN STRUKTUR</th>
+                    <th class="px-6 py-4 text-center">STATUS AKUN</th>
                     <th class="px-6 py-4 text-center">STATUS JABATAN</th>
                     <th class="px-6 py-4">NO. WHATSAPP</th>
                     <th class="px-6 py-4 text-right">AKSI</th>
@@ -280,7 +296,7 @@ function renderRomoParokiTable(filtered) {
                 <tbody class="divide-y divide-slate-100 font-medium text-slate-700">
                   ${list.length === 0 ? `
                     <tr>
-                      <td colspan="7" class="text-center py-16 text-slate-400 space-y-3">
+                      <td colspan="8" class="text-center py-16 text-slate-400 space-y-3">
                         <div class="w-14 h-14 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-center mx-auto text-slate-400">
                           <i data-lucide="cross" class="w-7 h-7"></i>
                         </div>
@@ -301,6 +317,9 @@ function renderRomoParokiTable(filtered) {
                       </td>
                       <td class="px-6 py-4 font-semibold text-slate-800 text-xs">
                         <span>${escapeHtml(getRomoOrdoPositionLabel(u.romo_position))}</span>
+                      </td>
+                      <td class="px-6 py-4 text-center">
+                        ${renderRomoAccountBadge(u)}
                       </td>
                       <td class="px-6 py-4 text-center">
                         ${renderRomoStatusBadge(u, (u.romo_position || '').toLowerCase().includes('ketua') || (u.romo_position || '').toUpperCase() === 'KETUA_ROMO')}
