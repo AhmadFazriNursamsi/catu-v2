@@ -1,40 +1,73 @@
 // ── Core API & Dashboard Data Services ──
-    async function loadDashboardData() {
-      try {
-        const [anRes, ordRes, usrRes, provRes, kkRes, kRes, pRes, oRes, scRes, rRes, posRes] = await Promise.all([
-          fetch(`${API_BASE}/auth/admin/analytics`),
-          fetch(`${API_BASE}/orders`),
-          fetch(`${API_BASE}/auth/admin/users`),
-          fetch(`${API_BASE}/auth/provinsi`),
-          fetch(`${API_BASE}/auth/kabupaten-kota`),
-          fetch(`${API_BASE}/master/keuskupan`),
-          fetch(`${API_BASE}/master/paroki`),
-          fetch(`${API_BASE}/master/ordo`),
-          fetch(`${API_BASE}/master/service-categories`),
-          fetch(`${API_BASE}/master/roles`),
-          fetch(`${API_BASE}/master/positions`),
-        ]);
+    // Data utama dasbor. Tiap permintaan berdiri sendiri: bila sebagian gagal (mis. server sedang dimulai ulang
+    // setelah deploy), data yang berhasil tetap tampil, data lama tidak dikosongkan, dan pemuatan diulang otomatis.
+    let dashboardRetryTimer = null;
+    let dashboardRetryCount = 0;
+    let dashboardLoadedOnce = false;
+    let dashboardLoadSeq = 0;
 
-        state.analytics = await anRes.json();
-        const ordData = await ordRes.json();
-        state.orders = Array.isArray(ordData) ? ordData : (ordData.orders || []);
-        const usrData = await usrRes.json();
-        state.users = usrData.users || (Array.isArray(usrData) ? usrData : []);
-        state.provinsi = await provRes.json();
-        state.kabupatenKota = await kkRes.json();
-        state.keuskupan = await kRes.json();
-        state.paroki = await pRes.json();
-        state.ordo = await oRes.json();
-        state.serviceCategories = await scRes.json();
-        state.roles = await rRes.json();
-        state.positions = await posRes.json();
-
-        // Also fetch initial master list for active subtab
-        await loadMasterData(state.masterSubTab || 'paroki');
-        renderApp();
-      } catch (err) {
-        console.error('Error loading dashboard data:', err);
+    async function fetchJsonOrThrow(url) {
+      const res = await fetch(url, { cache: 'no-store' });
+      if (!res.ok) {
+        const err = new Error(`HTTP ${res.status}`);
+        err.status = res.status;
+        throw err;
       }
+      return res.json();
+    }
+
+    const DASHBOARD_SOURCES = [
+      ['analytics', '/auth/admin/analytics', d => d],
+      ['orders', '/orders', d => (Array.isArray(d) ? d : (d.orders || []))],
+      ['users', '/auth/admin/users', d => d.users || (Array.isArray(d) ? d : [])],
+      ['provinsi', '/auth/provinsi', d => d],
+      ['kabupatenKota', '/auth/kabupaten-kota', d => d],
+      ['keuskupan', '/master/keuskupan', d => d],
+      ['paroki', '/master/paroki', d => d],
+      ['ordo', '/master/ordo', d => d],
+      ['serviceCategories', '/master/service-categories', d => d],
+      ['roles', '/master/roles', d => d],
+      ['positions', '/master/positions', d => d],
+    ];
+
+    async function loadDashboardData() {
+      if (dashboardRetryTimer) { clearTimeout(dashboardRetryTimer); dashboardRetryTimer = null; }
+      if (!state.token) { if (typeof setSyncBanner === 'function') setSyncBanner(''); return; }
+      const seq = ++dashboardLoadSeq;
+      if (!dashboardLoadedOnce && typeof setSyncBanner === 'function') setSyncBanner('Memuat data…', 'info');
+
+      const results = await Promise.allSettled(DASHBOARD_SOURCES.map(([, path]) => fetchJsonOrThrow(`${API_BASE}${path}`)));
+      if (seq !== dashboardLoadSeq) return; // ada pemuatan yang lebih baru
+      if (!state.token) { if (typeof setSyncBanner === 'function') setSyncBanner(''); return; } // sesi berakhir / keluar
+
+      let failed = 0;
+      results.forEach((r, i) => {
+        const [key, , pick] = DASHBOARD_SOURCES[i];
+        if (r.status === 'fulfilled') state[key] = pick(r.value);
+        else failed++;
+      });
+
+      if (failed === 0) {
+        dashboardLoadedOnce = true;
+        dashboardRetryCount = 0;
+        if (typeof setSyncBanner === 'function') setSyncBanner('');
+      } else {
+        // 3, 6, 12, 24, lalu tiap 30 detik sampai server kembali normal.
+        const delay = Math.min(30000, 3000 * Math.pow(2, dashboardRetryCount++));
+        console.warn(`Dasbor: ${failed} data gagal dimuat, dicoba lagi dalam ${delay / 1000} detik`);
+        if (typeof setSyncBanner === 'function') {
+          setSyncBanner(`Server sedang sibuk atau diperbarui. Mencoba lagi otomatis dalam ${Math.round(delay / 1000)} detik…`, 'warning',
+            { label: 'Coba sekarang', onClick: () => loadDashboardData() });
+        }
+        dashboardRetryTimer = setTimeout(loadDashboardData, delay);
+      }
+
+      try {
+        await loadMasterData(state.masterSubTab || 'paroki');
+      } catch (err) {
+        console.error('Error loading master data:', err);
+      }
+      renderApp();
     }
 
     // ── Master Data API Handlers ──
