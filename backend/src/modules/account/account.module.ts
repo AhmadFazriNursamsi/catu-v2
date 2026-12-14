@@ -5,5 +5,6 @@ import { AccountDeletionService } from './account-deletion.service';
 @Module({
   controllers: [AccountController],
   providers: [AccountDeletionService],
+  exports: [AccountDeletionService],
 })
 export class AccountModule {}

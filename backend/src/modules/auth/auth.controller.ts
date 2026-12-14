@@ -47,6 +47,7 @@ import { RegionTransferService } from '../region-transfer/region-transfer.servic
 import { AdminOrderStatusDto } from './admin-order-status.dto';
 import { OrderGuardsService } from '../order-rules/order-guards.service';
 import { AuthService } from './auth.service';
+import { AkunAdminService } from './akun-admin.service';
 import { PasswordService } from './password.service';
 import { LOGIN_LINK_VIA } from '../login-link/login-link.service';
 
@@ -62,6 +63,7 @@ export class AuthController {
     private readonly approvalPolicy: ApprovalPolicyService,
     private readonly passwordReset: PasswordResetService,
     private readonly regionTransfer: RegionTransferService,
+    private readonly akunAdmin: AkunAdminService,
   ) {}
 
   /** Menolak ganti peran yang tidak diizinkan (lihat roleChangeError); tanpa roleCode tidak ada yang diperiksa. */
@@ -337,6 +339,41 @@ export class AuthController {
   ) {
     await this.assertRoleChange(userIdParam, body.roleCode);
     return await this.authService.updateAdminUserRole(userIdParam, body, user.roleCode, user.sub);
+  }
+
+  @Roles(...ADMIN_ROLES)
+  @Put('admin/users/:userId/aktif')
+  @ApiBearerAuth('JWT-auth')
+  @ApiOperation({ summary: 'Nonaktifkan Romo (pensiun) / aktifkan kembali akun — dicatat di riwayat akun' })
+  async setAkunAktif(
+    @CurrentUser() user: AuthUser,
+    @Param('userId', ParseIntPipe) userId: number,
+    @Body() body: { aktif: boolean; alasan?: string },
+  ) {
+    if (typeof body?.aktif !== 'boolean') throw new BadRequestException('Field "aktif" wajib true/false.');
+    return await this.akunAdmin.setAktif(userId, body.aktif, body.alasan, user);
+  }
+
+  @Roles('SUPERADMIN')
+  @Post('admin/users/:userId/hapus')
+  @HttpCode(200)
+  @ApiBearerAuth('JWT-auth')
+  @ApiOperation({ summary: 'Hapus akun (Super Admin): dianonimkan, dicatat di riwayat akun' })
+  async hapusAkun(
+    @CurrentUser() user: AuthUser,
+    @Param('userId', ParseIntPipe) userId: number,
+    @Body() body: { alasan?: string },
+  ) {
+    return await this.akunAdmin.hapus(userId, body?.alasan, user);
+  }
+
+  @Roles('SUPERADMIN')
+  @Get('admin/riwayat-akun')
+  @ApiBearerAuth('JWT-auth')
+  @ApiOperation({ summary: 'Riwayat status akun: nonaktif, aktif kembali, perubahan status, hapus' })
+  async riwayatAkun(@Query('userId') userId?: string) {
+    const n = parseInt(userId ?? '', 10);
+    return await this.akunAdmin.riwayat(n > 0 ? n : undefined);
   }
 
   @Roles(...ADMIN_ROLES)

@@ -125,7 +125,8 @@
       const rc = document.getElementById('editRoleCode');
       if (rc) u.role_code = rc.value;
       const as = document.getElementById('editAccountStatus');
-      if (as) u.account_status = as.value;
+      // NONAKTIF (Romo pensiun) hanya pilihan di form, bukan status persetujuan.
+      if (as) { u.status_pilihan = as.value; if (as.value !== 'NONAKTIF') u.account_status = as.value; }
       const pr = document.getElementById('editProvinsiId');
       if (pr) u.provinsi_id = pr.value ? parseInt(pr.value) : null;
       const kk = document.getElementById('editKabupatenKotaId');

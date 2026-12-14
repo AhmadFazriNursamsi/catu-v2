@@ -91,7 +91,7 @@ export class KoordinatorAssignmentService {
     if (ev.reason) throw new BadRequestException(ev.reason);
     const romo = await this.dataSource.query(
       `SELECT u.id, p.full_name FROM auth_users u JOIN user_profiles p ON p.user_id = u.id JOIN roles r ON r.id = u.role_id
-       WHERE u.id = $1 AND r.code IN ('ROMO_PAROKI', 'ROMO_ORDO') AND u.account_status = 'APPROVED'`,
+       WHERE u.id = $1 AND r.code IN ('ROMO_PAROKI', 'ROMO_ORDO') AND u.account_status = 'APPROVED' AND u.is_active IS NOT FALSE`,
       [dto.romoId],
     );
     if (romo.length === 0) throw new BadRequestException('Romo tidak ditemukan atau belum aktif.');
@@ -167,7 +167,7 @@ export class KoordinatorAssignmentService {
               par.name AS paroki_name, ord.name AS ordo_name
        FROM auth_users u JOIN user_profiles p ON p.user_id = u.id JOIN roles r ON r.id = u.role_id
        LEFT JOIN paroki par ON par.id = p.paroki_id LEFT JOIN ordo ord ON ord.id = p.ordo_id
-       WHERE r.code IN ('ROMO_PAROKI', 'ROMO_ORDO') AND u.account_status = 'APPROVED'`,
+       WHERE r.code IN ('ROMO_PAROKI', 'ROMO_ORDO') AND u.account_status = 'APPROVED' AND u.is_active IS NOT FALSE`,
     );
     const rank = (r: any) =>
       r.role_code === 'ROMO_PAROKI' && order.paroki_id && String(r.paroki_id) === String(order.paroki_id) ? 0

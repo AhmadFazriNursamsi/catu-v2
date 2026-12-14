@@ -122,7 +122,7 @@ export class EscalationService implements OnModuleInit, OnModuleDestroy {
       const romo = o.kabupaten_kota_id
         ? await this.dataSource.query(
             `SELECT u.id FROM auth_users u JOIN user_profiles p ON u.id = p.user_id JOIN roles r ON u.role_id = r.id
-             WHERE r.code = 'ROMO_ORDO' AND u.account_status = 'APPROVED' AND p.kabupaten_kota_id = $1`,
+             WHERE r.code = 'ROMO_ORDO' AND u.account_status = 'APPROVED' AND u.is_active IS NOT FALSE AND p.kabupaten_kota_id = $1`,
             [o.kabupaten_kota_id],
           )
         : [];
@@ -143,7 +143,7 @@ export class EscalationService implements OnModuleInit, OnModuleDestroy {
       const keuskupan = (await this.dataSource.query(orderKeuskupanSql('$1'), [o.id])).map((r: any) => Number(r.keuskupan_id)).filter(Boolean);
       const koordinator = await this.dataSource.query(
         `SELECT u.id FROM auth_users u JOIN user_profiles p ON u.id = p.user_id JOIN roles r ON u.role_id = r.id
-         WHERE u.account_status = 'APPROVED'
+         WHERE u.account_status = 'APPROVED' AND u.is_active IS NOT FALSE
            AND (r.code LIKE '%KOORDINATOR%' OR LOWER(COALESCE(p.pengurus_position, '')) LIKE '%koordinator%')
            AND p.keuskupan_id = ANY($1::int[])`,
         [keuskupan],

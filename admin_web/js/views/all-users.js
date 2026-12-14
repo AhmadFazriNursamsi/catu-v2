@@ -134,5 +134,6 @@ function renderAllUsersTab() {
           </table>
         </div>
       </div>
-    </div>`;
+    </div>
+    ${renderRiwayatAkunSection()}`;
 }

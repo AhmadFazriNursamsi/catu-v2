@@ -106,7 +106,7 @@ function pickJabatan(after: KetuaSnapshot, before: KetuaSnapshot): Partial<Ketua
 export async function turunkanPengurusBerakhir(ds: DataSource, today = todayWib()): Promise<number> {
   const rows: KetuaSnapshot[] = await ds.query(
     `${SNAPSHOT_SQL}
-     WHERE u.account_status = 'APPROVED'
+     WHERE u.account_status = 'APPROVED' AND u.is_active IS NOT FALSE
        AND (r.code IN ('PENGURUS_LINGKUNGAN', 'UMAT') OR r.code LIKE 'KOORDINATOR%')
        AND (COALESCE(TRIM(p.pengurus_position), '') <> '' OR r.code <> 'UMAT')`,
   );

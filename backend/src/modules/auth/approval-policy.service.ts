@@ -122,7 +122,7 @@ export class ApprovalPolicyService {
     if (t.roleCode === 'ROMO_PAROKI' && t.parokiId && isLeaderRomo(t)) {
       await taken(
         `SELECT p.full_name FROM user_profiles p JOIN auth_users u ON u.id = p.user_id JOIN roles r ON r.id = u.role_id
-         WHERE r.code = 'ROMO_PAROKI' AND p.paroki_id = $1 AND u.id <> $2 AND u.account_status = 'APPROVED'
+         WHERE r.code = 'ROMO_PAROKI' AND p.paroki_id = $1 AND u.id <> $2 AND u.account_status = 'APPROVED' AND u.is_active IS NOT FALSE
            AND p.is_jabatan_active IS NOT FALSE AND UPPER(p.romo_position) ~ 'KETUA|KEPALA' LIMIT 1`,
         [t.parokiId, t.id],
         'Posisi Ketua Romo Paroki untuk paroki ini',
@@ -130,7 +130,7 @@ export class ApprovalPolicyService {
     } else if (t.roleCode === 'ROMO_ORDO' && t.ordoId && isLeaderRomo(t)) {
       await taken(
         `SELECT p.full_name FROM user_profiles p JOIN auth_users u ON u.id = p.user_id JOIN roles r ON r.id = u.role_id
-         WHERE r.code = 'ROMO_ORDO' AND p.ordo_id = $1 AND u.id <> $2 AND u.account_status = 'APPROVED'
+         WHERE r.code = 'ROMO_ORDO' AND p.ordo_id = $1 AND u.id <> $2 AND u.account_status = 'APPROVED' AND u.is_active IS NOT FALSE
            AND p.is_jabatan_active IS NOT FALSE AND UPPER(p.romo_position) ~ 'KETUA|KEPALA|SUPERIOR' LIMIT 1`,
         [t.ordoId, t.id],
         'Posisi Ketua Romo Ordo untuk ordo ini',
@@ -138,7 +138,7 @@ export class ApprovalPolicyService {
     } else if (t.roleCode === 'PENGURUS_LINGKUNGAN' && t.lingkunganId && t.pengurusPosition && !isKoordinator(t)) {
       await taken(
         `SELECT p.full_name FROM user_profiles p JOIN auth_users u ON u.id = p.user_id
-         WHERE p.lingkungan_id = $1 AND u.id <> $2 AND u.account_status = 'APPROVED'
+         WHERE p.lingkungan_id = $1 AND u.id <> $2 AND u.account_status = 'APPROVED' AND u.is_active IS NOT FALSE
            AND LOWER(p.pengurus_position) = LOWER($3) LIMIT 1`,
         [t.lingkunganId, t.id, t.pengurusPosition],
         `Jabatan ${t.pengurusPosition} untuk lingkungan ini`,

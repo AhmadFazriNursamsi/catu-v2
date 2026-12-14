@@ -56,7 +56,7 @@ export class OrdersService {
         `SELECT u.id FROM auth_users u JOIN user_profiles p ON u.id = p.user_id JOIN roles r ON u.role_id = r.id
          WHERE ((r.code = 'PENGURUS_LINGKUNGAN' OR p.pengurus_position IS NOT NULL)
            AND (p.pengurus_position IS NULL OR LOWER(p.pengurus_position) NOT LIKE '%koordinator%')
-           AND r.code NOT IN ('KOORDINATOR', 'KOORDINATOR_KEUSKUPAN') AND r.code NOT LIKE '%KOORDINATOR%') AND u.account_status = 'APPROVED' AND p.lingkungan_id = $1`,
+           AND r.code NOT IN ('KOORDINATOR', 'KOORDINATOR_KEUSKUPAN') AND r.code NOT LIKE '%KOORDINATOR%') AND u.account_status = 'APPROVED' AND u.is_active IS NOT FALSE AND p.lingkungan_id = $1`,
         [oh.lingkungan_id],
       );
     }
@@ -65,7 +65,7 @@ export class OrdersService {
         `SELECT u.id FROM auth_users u JOIN user_profiles p ON u.id = p.user_id JOIN roles r ON u.role_id = r.id
          WHERE ((r.code = 'PENGURUS_LINGKUNGAN' OR p.pengurus_position IS NOT NULL)
            AND (p.pengurus_position IS NULL OR LOWER(p.pengurus_position) NOT LIKE '%koordinator%')
-           AND r.code NOT IN ('KOORDINATOR', 'KOORDINATOR_KEUSKUPAN') AND r.code NOT LIKE '%KOORDINATOR%') AND u.account_status = 'APPROVED' AND p.paroki_id = $1`,
+           AND r.code NOT IN ('KOORDINATOR', 'KOORDINATOR_KEUSKUPAN') AND r.code NOT LIKE '%KOORDINATOR%') AND u.account_status = 'APPROVED' AND u.is_active IS NOT FALSE AND p.paroki_id = $1`,
         [oh.paroki_id],
       );
     }
@@ -147,7 +147,7 @@ export class OrdersService {
            AND (p.pengurus_position IS NULL OR LOWER(p.pengurus_position) NOT LIKE '%koordinator%')
            AND r.code NOT IN ('KOORDINATOR', 'KOORDINATOR_KEUSKUPAN')
            AND r.code NOT LIKE '%KOORDINATOR%'
-         ) AND u.account_status = 'APPROVED' AND p.lingkungan_id = $1`,
+         ) AND u.account_status = 'APPROVED' AND u.is_active IS NOT FALSE AND p.lingkungan_id = $1`,
         [lId],
       );
     }
@@ -161,7 +161,7 @@ export class OrdersService {
            AND (p.pengurus_position IS NULL OR LOWER(p.pengurus_position) NOT LIKE '%koordinator%')
            AND r.code NOT IN ('KOORDINATOR', 'KOORDINATOR_KEUSKUPAN')
            AND r.code NOT LIKE '%KOORDINATOR%'
-         ) AND u.account_status = 'APPROVED' AND p.paroki_id = $1`,
+         ) AND u.account_status = 'APPROVED' AND u.is_active IS NOT FALSE AND p.paroki_id = $1`,
         [pId],
       );
     }
@@ -173,7 +173,7 @@ export class OrdersService {
         `SELECT u.id FROM auth_users u
          JOIN user_profiles p ON u.id = p.user_id
          JOIN roles r ON u.role_id = r.id
-         WHERE r.code = 'ROMO_PAROKI' AND u.account_status = 'APPROVED' AND p.paroki_id = $1 AND $1::int IS NOT DISTINCT FROM (SELECT paroki_id FROM user_profiles WHERE user_id = $2)`,
+         WHERE r.code = 'ROMO_PAROKI' AND u.account_status = 'APPROVED' AND u.is_active IS NOT FALSE AND p.paroki_id = $1 AND $1::int IS NOT DISTINCT FROM (SELECT paroki_id FROM user_profiles WHERE user_id = $2)`,
         [pId, userId],
       );
     }
@@ -519,7 +519,7 @@ export class OrdersService {
       LEFT JOIN paroki par ON p.paroki_id = par.id
       LEFT JOIN ordo ord ON p.ordo_id = ord.id
       WHERE r.code IN ('ROMO_PAROKI', 'ROMO_ORDO')
-        AND u.account_status = 'APPROVED'
+        AND u.account_status = 'APPROVED' AND u.is_active IS NOT FALSE
         AND u.is_active IS NOT FALSE
         AND ${ROMO_JABATAN_AKTIF}
       ORDER BY p.full_name ASC

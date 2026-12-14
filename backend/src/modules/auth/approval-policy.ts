@@ -107,7 +107,7 @@ export const APPROVER_NAME_SQL = `COALESCE(
       WHERE p.lingkungan_id IS NOT NULL AND lp.lingkungan_id = p.lingkungan_id AND lu.id <> u.id
         AND r.code IN ('UMAT', 'PENGURUS_LINGKUNGAN')
         AND COALESCE(LOWER(p.pengurus_position), '') NOT LIKE '%koordinator%'
-        AND lu.account_status = 'APPROVED' AND lp.is_jabatan_active IS NOT FALSE
+        AND lu.account_status = 'APPROVED' AND lu.is_active IS NOT FALSE AND lp.is_jabatan_active IS NOT FALSE
         AND (lr.code = 'PENGURUS_LINGKUNGAN' OR COALESCE(TRIM(lp.pengurus_position), '') <> '')
         AND LOWER(COALESCE(lp.pengurus_position, '')) NOT LIKE '%koordinator%'
         AND (COALESCE(TRIM(p.pengurus_position), '') = '' AND r.code = 'UMAT'

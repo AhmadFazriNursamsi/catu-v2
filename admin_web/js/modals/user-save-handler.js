@@ -173,7 +173,8 @@ function renderEditUserHeader(u, uName, status, roleCode) {
         email: email || null,
         phoneNumber: formattedPhone,
         roleCode,
-        accountStatus,
+        // NONAKTIF (Romo pensiun) bukan status persetujuan: status persetujuan dibiarkan, akun dimatikan lewat endpoint aktif.
+        ...(accountStatus === 'NONAKTIF' ? {} : { accountStatus }),
         address,
         birthDate: birthDateInput && birthDateInput.trim() ? birthDateInput.trim() : null,
       };
@@ -310,10 +311,20 @@ function renderEditUserHeader(u, uName, status, roleCode) {
         });
         const data = await res.json();
         if (res.ok || data.statusCode === 200) {
+          let pesanAktif = null;
+          try {
+            pesanAktif = await terapkanStatusAktif(u, accountStatus);
+          } catch (errAktif) {
+            state.isSavingProfile = false;
+            state.editFormError = `Profil tersimpan, tetapi status aktif belum berubah: ${errAktif.message}`;
+            showToast(state.editFormError, 'error', 'Status Akun Belum Berubah');
+            await loadDashboardData();
+            return;
+          }
           state.activeEditUser = null;
           state.isSavingProfile = false;
           state.editFormError = '';
-          showToast(`Data profil pengguna "${fullName}" berhasil diperbarui!`, 'success', 'Profil Diperbarui! ✨');
+          showToast(pesanAktif || `Data profil pengguna "${fullName}" berhasil diperbarui!`, 'success', 'Profil Diperbarui! ✨');
           await loadDashboardData();
         } else {
           const errMsg = Array.isArray(data.message) ? data.message.join(', ') : (data.message || 'Gagal menyimpan profil pengguna.');
