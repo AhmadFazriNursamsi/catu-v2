@@ -339,7 +339,7 @@ export class AuthController {
     return await this.authService.updateAdminUserRole(userIdParam, body, user.roleCode, user.sub);
   }
 
-  @Roles(...ADMIN_ROLES)
+  @Roles('SUPERADMIN')
   @Get('admin/romo/riwayat-ketua')
   @ApiBearerAuth('JWT-auth')
   @ApiOperation({ summary: 'Riwayat Romo yang pernah menjabat Ketua Romo Paroki / Ordo' })
