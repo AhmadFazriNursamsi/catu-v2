@@ -25,6 +25,7 @@ import {
 import { UpdateUserProfileDto } from "../../orders.dto";
 import { FcmService } from "../../fcm.service";
 import { APPROVER_NAME_SQL } from "./approval-policy";
+import { assertSatuKetuaRomo } from "./ketua-romo-guard";
 
 @Injectable()
 export class AuthService {
@@ -573,6 +574,13 @@ export class AuthService {
     const { targetUserId, approverUserId, action, rejectionReason } = body;
     if (!targetUserId || !approverUserId || !action) {
       throw new BadRequestException('Parameter targetUserId, approverUserId, dan action wajib diisi.');
+    }
+
+    if (action === 'APPROVE') {
+      await assertSatuKetuaRomo((sql, params) => this.dataSource.query(sql, params), Number(targetUserId), {
+        accountStatus: 'APPROVED',
+        isJabatanActive: true,
+      });
     }
 
     const newStatus = action === 'APPROVE' ? 'APPROVED' : 'REJECTED';
@@ -1373,80 +1381,18 @@ export class AuthService {
           );
         }
       }
-    } else if (activeRoleCode === 'ROMO_ORDO') {
-      const targetOrdoId = (dto.ordoId !== undefined || (dto as any).ordo_id !== undefined)
-        ? (dto.ordoId ?? (dto as any).ordo_id)
-        : null;
-      let checkOrdoId = targetOrdoId;
-      if (!checkOrdoId) {
-        const curProf = await this.dataSource.query(`SELECT ordo_id FROM user_profiles WHERE user_id = $1`, [uid]);
-        checkOrdoId = curProf[0]?.ordo_id;
-      }
-      const targetRomoPos = (dto as any).romoPosition ?? (dto as any).romo_position;
-      let checkRomoPos = targetRomoPos;
-      if (!checkRomoPos) {
-        const curProf = await this.dataSource.query(`SELECT romo_position FROM user_profiles WHERE user_id = $1`, [uid]);
-        checkRomoPos = curProf[0]?.romo_position;
-      }
-      const isKetua = checkRomoPos === 'KETUA_ROMO' || (checkRomoPos && (checkRomoPos.toUpperCase().includes('KETUA') || checkRomoPos.toUpperCase().includes('KEPALA') || checkRomoPos.toUpperCase().includes('SUPERIOR')));
-      if (isKetua && checkOrdoId) {
-        const existingKetua = await this.dataSource.query(
-          `SELECT u.id, p.full_name, p.romo_position
-           FROM user_profiles p
-           JOIN auth_users u ON p.user_id = u.id
-           JOIN roles r ON u.role_id = r.id
-           WHERE (p.ordo_id = $1 OR p.user_id IN (SELECT rp.user_id FROM romo_profiles rp WHERE rp.ordo_id = $1))
-             AND r.code = 'ROMO_ORDO'
-             AND u.id != $2
-             AND u.account_status IN ('APPROVED', 'PENDING_APPROVAL')
-             AND (p.romo_position = 'KETUA_ROMO' OR UPPER(p.romo_position) LIKE '%KETUA%' OR UPPER(p.romo_position) LIKE '%KEPALA%' OR UPPER(p.romo_position) LIKE '%SUPERIOR%')
-             AND (u.account_status = 'PENDING_APPROVAL' OR p.is_jabatan_active IS NOT FALSE)
-             AND (p.jabatan_end_year IS NULL OR p.jabatan_end_year >= EXTRACT(YEAR FROM CURRENT_DATE))`,
-          [checkOrdoId, uid],
-        );
-        if (existingKetua.length > 0) {
-          throw new BadRequestException(
-            `Ordo ini sudah memiliki Ketua / Superior aktif (${existingKetua[0].full_name}). Hanya boleh ada 1 Ketua per ordo.`,
-          );
-        }
-      }
-    } else if (activeRoleCode === 'ROMO_PAROKI') {
-      const targetParokiId = (dto.parokiId !== undefined || (dto as any).paroki_id !== undefined)
-        ? (dto.parokiId ?? (dto as any).paroki_id)
-        : null;
-      let checkParokiId = targetParokiId;
-      if (!checkParokiId) {
-        const curProf = await this.dataSource.query(`SELECT paroki_id FROM user_profiles WHERE user_id = $1`, [uid]);
-        checkParokiId = curProf[0]?.paroki_id;
-      }
-      const targetRomoPos = (dto as any).romoPosition ?? (dto as any).romo_position;
-      let checkRomoPos = targetRomoPos;
-      if (!checkRomoPos) {
-        const curProf = await this.dataSource.query(`SELECT romo_position FROM user_profiles WHERE user_id = $1`, [uid]);
-        checkRomoPos = curProf[0]?.romo_position;
-      }
-      const isKepala = checkRomoPos === 'KETUA_ROMO' || (checkRomoPos && (checkRomoPos.toUpperCase().includes('KETUA') || checkRomoPos.toUpperCase().includes('KEPALA')));
-      if (isKepala && checkParokiId) {
-        const existingKepala = await this.dataSource.query(
-          `SELECT u.id, p.full_name, p.romo_position
-           FROM user_profiles p
-           JOIN auth_users u ON p.user_id = u.id
-           JOIN roles r ON u.role_id = r.id
-           WHERE p.paroki_id = $1
-             AND r.code = 'ROMO_PAROKI'
-             AND u.id != $2
-             AND u.account_status IN ('APPROVED', 'PENDING_APPROVAL')
-             AND (p.romo_position = 'KETUA_ROMO' OR UPPER(p.romo_position) LIKE '%KETUA%' OR UPPER(p.romo_position) LIKE '%KEPALA%')
-             AND (u.account_status = 'PENDING_APPROVAL' OR p.is_jabatan_active IS NOT FALSE)
-             AND (p.jabatan_end_year IS NULL OR p.jabatan_end_year >= EXTRACT(YEAR FROM CURRENT_DATE))`,
-          [checkParokiId, uid],
-        );
-        if (existingKepala.length > 0) {
-          throw new BadRequestException(
-            `Paroki ini sudah memiliki Ketua Romo Paroki aktif (${existingKepala[0].full_name}). Hanya boleh ada 1 Ketua per paroki.`,
-          );
-        }
-      }
+    } else if (activeRoleCode === 'ROMO_ORDO' || activeRoleCode === 'ROMO_PAROKI') {
+      const d = dto as any;
+      await assertSatuKetuaRomo((sql, params) => this.dataSource.query(sql, params), uid, {
+        roleCode: activeRoleCode,
+        accountStatus: d.accountStatus ?? d.account_status,
+        parokiId: d.parokiId !== undefined ? d.parokiId : d.paroki_id,
+        ordoId: d.ordoId !== undefined ? d.ordoId : d.ordo_id,
+        romoPosition: d.romoPosition ?? d.romo_position,
+        isJabatanActive: d.isJabatanActive ?? d.is_jabatan_active,
+        jabatanEndYear: d.jabatanEndYear ?? d.jabatan_end_year,
+        jabatanEndDate: d.jabatanEndDate,
+      });
     }
 
     const fields: string[] = [];
@@ -1637,39 +1583,11 @@ export class AuthService {
           }
         }
 
-        // ROMO_ORDO duplicate ketua check
-        if (roleCode === 'ROMO_ORDO' && targetProf[0].ordo_id) {
-          const rPos = (targetProf[0].romo_position || '').toLowerCase();
-          const isKetua = rPos.includes('ketua') || rPos.includes('kepala') || rPos.includes('superior');
-          if (isKetua) {
-            const existingApproved = await this.dataSource.query(
-              `SELECT u.id, p.full_name FROM user_profiles p JOIN auth_users u ON p.user_id = u.id JOIN roles r ON u.role_id = r.id WHERE (p.ordo_id = $1 OR p.user_id IN (SELECT rp.user_id FROM romo_profiles rp WHERE rp.ordo_id = $1)) AND r.code = 'ROMO_ORDO' AND u.id != $2 AND u.account_status = 'APPROVED' AND (p.romo_position = 'KETUA_ROMO' OR UPPER(p.romo_position) LIKE '%KETUA%' OR UPPER(p.romo_position) LIKE '%KEPALA%' OR UPPER(p.romo_position) LIKE '%SUPERIOR%') AND (p.is_jabatan_active IS NOT FALSE) AND (p.jabatan_end_year IS NULL OR p.jabatan_end_year >= EXTRACT(YEAR FROM CURRENT_DATE))`,
-              [targetProf[0].ordo_id, dto.targetUserId],
-            );
-            if (existingApproved.length > 0) {
-              throw new BadRequestException(
-                `Gagal menyetujui akun: Ordo ini sudah memiliki Ketua Romo Ordo aktif (${existingApproved[0].full_name}). Hanya boleh ada 1 Ketua per ordo.`,
-              );
-            }
-          }
-        }
-
-        // ROMO_PAROKI duplicate kepala check
-        if (roleCode === 'ROMO_PAROKI' && targetProf[0].paroki_id) {
-          const rPos = (targetProf[0].romo_position || '').toLowerCase();
-          const isKepala = rPos.includes('ketua') || rPos.includes('kepala');
-          if (isKepala) {
-            const existingApproved = await this.dataSource.query(
-              `SELECT u.id, p.full_name FROM user_profiles p JOIN auth_users u ON p.user_id = u.id JOIN roles r ON u.role_id = r.id WHERE p.paroki_id = $1 AND r.code = 'ROMO_PAROKI' AND u.id != $2 AND u.account_status = 'APPROVED' AND (p.romo_position = 'KETUA_ROMO' OR UPPER(p.romo_position) LIKE '%KETUA%' OR UPPER(p.romo_position) LIKE '%KEPALA%') AND (p.is_jabatan_active IS NOT FALSE) AND (p.jabatan_end_year IS NULL OR p.jabatan_end_year >= EXTRACT(YEAR FROM CURRENT_DATE))`,
-              [targetProf[0].paroki_id, dto.targetUserId],
-            );
-            if (existingApproved.length > 0) {
-              throw new BadRequestException(
-                `Gagal menyetujui akun: Paroki ini sudah memiliki Ketua Romo Paroki aktif (${existingApproved[0].full_name}). Hanya boleh ada 1 Ketua per paroki.`,
-              );
-            }
-          }
-        }
+        // Hanya 1 Ketua Romo aktif per paroki / per ordo
+        await assertSatuKetuaRomo((sql, params) => this.dataSource.query(sql, params), Number(dto.targetUserId), {
+          accountStatus: 'APPROVED',
+          isJabatanActive: true,
+        });
       }
 
       await this.dataSource.query(
@@ -1879,6 +1797,10 @@ export class AuthService {
     body: { status: string; isJabatanActive?: boolean },
   ) {
     const uid = parseInt(userId);
+    await assertSatuKetuaRomo((sql, params) => this.dataSource.query(sql, params), uid, {
+      accountStatus: body.status,
+      isJabatanActive: body.isJabatanActive ?? (body.status === 'APPROVED' ? true : undefined),
+    });
     await this.dataSource.query(
       `UPDATE auth_users SET account_status = $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2`,
       [body.status, uid],

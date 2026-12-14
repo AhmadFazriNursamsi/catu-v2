@@ -254,54 +254,39 @@ function renderEditUserHeader(u, uName, status, roleCode) {
       if (roleCode === 'ROMO_PAROKI') {
         const rpos = document.getElementById('editRomoPosition');
         if (rpos) payload.romoPosition = rpos.value;
-        const isKepala = (payload.romoPosition || '').toLowerCase().includes('kepala') || (payload.romoPosition || '').toUpperCase() === 'KETUA_ROMO';
+        const isKepala = isKetuaRomoPos(payload.romoPosition);
         if (isKepala) {
           const dateErr = readJabatanDates(payload);
           if (dateErr) { state.editFormError = dateErr; renderApp(); return; }
         } else {
           clearJabatan(payload);
         }
-        const checkParokiId = payload.parokiId || u.paroki_id;
-        if (checkParokiId && isKepala) {
-          const duplicateKepala = state.users.find(other => {
-            if (String(other.id) === String(u.id) || (other.role_code || other.roleCode || '').toUpperCase() !== 'ROMO_PAROKI') return false;
-            if (!['APPROVED', 'PENDING_APPROVAL'].includes((other.account_status || other.accountStatus || '').toUpperCase())) return false;
-            if (String(other.paroki_id || other.parokiId) !== String(checkParokiId)) return false;
-            const oPos = (other.romo_position || other.romoPosition || '').toLowerCase();
-            return (oPos.includes('kepala') || oPos === 'ketua_romo') && isActOther(other);
-          });
-          if (duplicateKepala) {
-            state.editFormError = `Paroki ini sudah memiliki Ketua Romo Paroki (${duplicateKepala.full_name || duplicateKepala.fullName}). Setiap paroki hanya boleh memiliki 1 Kepala Romo Paroki (tidak boleh dobel).`;
-            renderApp();
-            return;
-          }
+        // Jabatan yang sedang diakhiri/dinonaktifkan tidak dicek, supaya Ketua ganda lama bisa dirapikan.
+        const dupKetuaP = isKepala && payload.isJabatanActive !== false
+          ? findKetuaRomoLain('ROMO_PAROKI', payload.parokiId || u.paroki_id || u.parokiId, u.id) : null;
+        if (dupKetuaP) {
+          state.editFormError = `Paroki ini sudah memiliki Ketua Romo Paroki aktif (${dupKetuaP.full_name || dupKetuaP.fullName}). Setiap paroki hanya boleh memiliki 1 Ketua Romo Paroki. Akhiri dulu jabatan Ketua yang lama.`;
+          renderApp();
+          return;
         }
       }
 
       if (roleCode === 'ROMO_ORDO') {
         const ropos = document.getElementById('editRomoOrdoPosition') || document.getElementById('editRomoPosition');
         if (ropos) payload.romoPosition = ropos.value;
-        const isKetuaOrdo = (payload.romoPosition || '').toLowerCase().includes('ketua') || (payload.romoPosition || '').toUpperCase() === 'KETUA_ROMO';
+        const isKetuaOrdo = isKetuaRomoPos(payload.romoPosition);
         if (isKetuaOrdo) {
           const dateErr = readJabatanDates(payload);
           if (dateErr) { state.editFormError = dateErr; renderApp(); return; }
         } else {
           clearJabatan(payload);
         }
-        const checkOrdoId = payload.ordoId || u.ordo_id || u.ordoId;
-        if (checkOrdoId && isKetuaOrdo) {
-          const duplicateKetua = state.users.find(other => {
-            if (String(other.id) === String(u.id) || (other.role_code || other.roleCode || '').toUpperCase() !== 'ROMO_ORDO') return false;
-            if (!['APPROVED', 'PENDING_APPROVAL'].includes((other.account_status || other.accountStatus || '').toUpperCase())) return false;
-            if (String(other.ordo_id || other.ordoId) !== String(checkOrdoId)) return false;
-            const oPos = (other.romo_position || other.romoPosition || '').toLowerCase();
-            return (oPos.includes('ketua') || oPos === 'ketua_romo') && isActOther(other);
-          });
-          if (duplicateKetua) {
-            state.editFormError = `Ordo ini sudah memiliki Ketua Romo Ordo (${duplicateKetua.full_name || duplicateKetua.fullName}). Setiap ordo hanya boleh memiliki 1 Ketua Romo Ordo (tidak boleh dobel).`;
-            renderApp();
-            return;
-          }
+        const dupKetuaO = isKetuaOrdo && payload.isJabatanActive !== false
+          ? findKetuaRomoLain('ROMO_ORDO', payload.ordoId || u.ordo_id || u.ordoId, u.id) : null;
+        if (dupKetuaO) {
+          state.editFormError = `Ordo ini sudah memiliki Ketua Romo Ordo aktif (${dupKetuaO.full_name || dupKetuaO.fullName}). Setiap ordo hanya boleh memiliki 1 Ketua Romo Ordo. Akhiri dulu jabatan Ketua yang lama.`;
+          renderApp();
+          return;
         }
       }
 
