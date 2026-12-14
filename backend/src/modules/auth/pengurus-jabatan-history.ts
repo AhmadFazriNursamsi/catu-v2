@@ -6,13 +6,14 @@ import { isKoordinatorAkun, isPengurusAkun, jabatanPengurusKey } from './penguru
 export type AlasanAkhirPengurus =
   | 'MASA_BERAKHIR' // tanggal/tahun selesai jabatan sudah lewat
   | 'DINONAKTIFKAN' // jabatan dimatikan admin sebelum masanya habis
+  | 'DIAKHIRI_ADMIN' // admin menekan tombol "Akhiri Jabatan"
   | 'DIGANTI_UMAT' // admin mengubahnya menjadi Umat biasa
   | 'GANTI_JABATAN' // pindah jabatan (mis. Sekretaris -> Ketua, Pengurus -> Koordinator)
   | 'PINDAH_TEMPAT' // pindah lingkungan (Pengurus) / keuskupan (Koordinator)
   | 'AKUN_TIDAK_AKTIF' // akun tidak lagi disetujui, atau peran berubah menjadi bukan Umat/Pengurus/Koordinator
   ;
 
-type Jenis = 'PENGURUS_LINGKUNGAN' | 'KOORDINATOR';
+export type Jenis = 'PENGURUS_LINGKUNGAN' | 'KOORDINATOR';
 
 /** Jenis jabatan yang sedang dipegang (akun disetujui), atau null. */
 export function jenisJabatan(s: KetuaSnapshot | null | undefined): Jenis | null {

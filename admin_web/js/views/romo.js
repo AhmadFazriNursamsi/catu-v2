@@ -106,6 +106,7 @@ function renderRomoParokiTable(filtered) {
                             <i data-lucide="eye" class="w-3.5 h-3.5 text-blue-600"></i>
                             <span>Detail</span>
                           </button>
+                          ${isKetuaRomoPos(u.romo_position) ? renderTombolAkhiriJabatan(u) : ''}
                         </div>
                       </td>
                     </tr>
@@ -350,6 +351,7 @@ function renderRomoParokiTable(filtered) {
                             <i data-lucide="eye" class="w-3.5 h-3.5 text-blue-600"></i>
                             <span>Detail</span>
                           </button>
+                          ${isKetuaRomoPos(u.romo_position) ? renderTombolAkhiriJabatan(u) : ''}
                         </div>
                       </td>
                     </tr>

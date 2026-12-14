@@ -339,6 +339,15 @@ export class AuthController {
     return await this.authService.updateAdminUserRole(userIdParam, body, user.roleCode, user.sub);
   }
 
+  @Roles(...ADMIN_ROLES)
+  @Post('admin/users/:userId/akhiri-jabatan')
+  @HttpCode(200)
+  @ApiBearerAuth('JWT-auth')
+  @ApiOperation({ summary: 'Akhiri jabatan Ketua Romo / Pengurus / Koordinator (dicatat di riwayat)' })
+  async akhiriJabatan(@CurrentUser() user: AuthUser, @Param('userId') userIdParam: string) {
+    return await this.authService.akhiriJabatan(userIdParam, user.sub);
+  }
+
   @Roles('SUPERADMIN')
   @Get('admin/pengurus/riwayat-jabatan')
   @ApiBearerAuth('JWT-auth')
