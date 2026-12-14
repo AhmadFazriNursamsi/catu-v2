@@ -78,6 +78,13 @@
       "when": 1792700000000,
       "tag": "0010_romo_ketua_history",
       "breakpoints": false
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1792800000000,
+      "tag": "0011_pengurus_jabatan_history",
+      "breakpoints": false
     }
   ]
 }

@@ -3,7 +3,7 @@ import { AuthController } from './auth.controller';
 import { ApprovalsController } from './approvals.controller';
 import { ApprovalPolicyService } from './approval-policy.service';
 import { AuthService } from './auth.service';
-import { KetuaRomoJabatanService } from './ketua-romo-jabatan.service';
+import { JabatanBerakhirService } from './jabatan-berakhir.service';
 import { PasswordService } from './password.service';
 import { FcmModule } from '../fcm/fcm.module';
 import { OtpModule } from '../otp/otp.module';
@@ -13,7 +13,7 @@ import { RegionTransferModule } from '../region-transfer/region-transfer.module'
 @Module({
   imports: [FcmModule, OtpModule, LoginLinkModule, RegionTransferModule],
   controllers: [AuthController, ApprovalsController],
-  providers: [AuthService, PasswordService, ApprovalPolicyService, KetuaRomoJabatanService],
+  providers: [AuthService, PasswordService, ApprovalPolicyService, JabatanBerakhirService],
   exports: [AuthService, PasswordService],
 })
 export class AuthModule {}

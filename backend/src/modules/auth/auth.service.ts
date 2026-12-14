@@ -26,7 +26,9 @@ import { UpdateUserProfileDto } from "../../orders.dto";
 import { FcmService } from "../../fcm.service";
 import { APPROVER_NAME_SQL } from "./approval-policy";
 import { assertSatuKetuaRomo } from "./ketua-romo-guard";
-import { setelahPerubahanRomo, snapshotRomo } from "./ketua-romo-history";
+import { snapshotRomo } from "./ketua-romo-history";
+import { assertSatuJabatanPengurus } from "./pengurus-jabatan-guard";
+import { setelahPerubahanJabatan } from "./pengurus-jabatan-history";
 
 @Injectable()
 export class AuthService {
@@ -412,6 +414,13 @@ export class AuthService {
     const { targetUserId, approverUserId, action, rejectionReason } = body;
     if (!targetUserId || !approverUserId || !action) {
       throw new BadRequestException('Parameter targetUserId, approverUserId, dan action wajib diisi.');
+    }
+
+    if (action === 'APPROVE') {
+      await assertSatuJabatanPengurus((sql, params) => this.dataSource.query(sql, params), Number(targetUserId), {
+        accountStatus: 'APPROVED',
+        isJabatanActive: true,
+      });
     }
 
     const newStatus = action === 'APPROVE' ? 'APPROVED' : 'REJECTED';
@@ -1348,42 +1357,16 @@ export class AuthService {
     const isKoordinator = activeRoleCode === 'KOORDINATOR' || activeRoleCode === 'KOORDINATOR_KEUSKUPAN' || (targetPengurusPos && String(targetPengurusPos).toLowerCase().includes('koordinator'));
 
     if ((activeRoleCode === 'PENGURUS_LINGKUNGAN' || targetPengurusPos) && !isKoordinator) {
-      let checkLingkunganId = targetLingkunganId;
-      if (!checkLingkunganId) {
-        const curProf = await this.dataSource.query(`SELECT lingkungan_id FROM user_profiles WHERE user_id = $1`, [uid]);
-        checkLingkunganId = curProf[0]?.lingkungan_id;
-      }
-      let checkPos = targetPengurusPos;
-      if (!checkPos) {
-        const curProf = await this.dataSource.query(`SELECT pengurus_position FROM user_profiles WHERE user_id = $1`, [uid]);
-        checkPos = curProf[0]?.pengurus_position;
-      }
-
-      if (checkLingkunganId && checkPos) {
-        const existingPengurus = await this.dataSource.query(
-          `SELECT u.id, p.full_name, p.pengurus_position
-           FROM user_profiles p
-           JOIN auth_users u ON p.user_id = u.id
-           WHERE p.lingkungan_id = $1
-             AND u.id != $2
-             AND u.account_status IN ('APPROVED', 'PENDING_APPROVAL')
-             AND (
-               LOWER(p.pengurus_position) = LOWER($3)
-               OR (LOWER($3) LIKE '%ketua%' AND LOWER($3) NOT LIKE '%wakil%' AND LOWER(p.pengurus_position) LIKE '%ketua%' AND LOWER(p.pengurus_position) NOT LIKE '%wakil%')
-               OR (LOWER($3) LIKE '%wakil%' AND LOWER(p.pengurus_position) LIKE '%wakil%')
-               OR (LOWER($3) LIKE '%sekretaris%' AND LOWER(p.pengurus_position) LIKE '%sekretaris%')
-               OR (LOWER($3) LIKE '%bendahara%' AND LOWER(p.pengurus_position) LIKE '%bendahara%')
-             )`,
-          [checkLingkunganId, uid, checkPos],
-        );
-        if (existingPengurus.length > 0) {
-          const existingName = existingPengurus[0].full_name;
-          const existingPos = existingPengurus[0].pengurus_position;
-          throw new BadRequestException(
-            `Jabatan ${checkPos} untuk lingkungan ini sudah terisi oleh ${existingName} (${existingPos}). Pengurus dengan jabatan yang sama tidak boleh ganda dalam satu lingkungan.`,
-          );
-        }
-      }
+      const d = dto as any;
+      await assertSatuJabatanPengurus((sql, params) => this.dataSource.query(sql, params), uid, {
+        roleCode: activeRoleCode,
+        accountStatus: d.accountStatus ?? d.account_status,
+        lingkunganId: targetLingkunganId ?? undefined,
+        pengurusPosition: targetPengurusPos,
+        isJabatanActive: d.isJabatanActive ?? d.is_jabatan_active,
+        jabatanEndYear: d.jabatanEndYear ?? d.jabatan_end_year,
+        jabatanEndDate: d.jabatanEndDate,
+      });
     } else if (activeRoleCode === 'ROMO_ORDO' || activeRoleCode === 'ROMO_PAROKI') {
       const d = dto as any;
       await assertSatuKetuaRomo((sql, params) => this.dataSource.query(sql, params), uid, {
@@ -1502,8 +1485,8 @@ export class AuthService {
       );
     }
 
-    // Jabatan Ketua yang berakhir/diganti: dicatat di riwayat, Romo menjadi Romo biasa.
-    await setelahPerubahanRomo(this.dataSource, ketuaSebelum, actorUserId ?? uid);
+    // Jabatan yang berakhir/diganti dicatat di riwayat: Ketua Romo -> Romo biasa, Pengurus/Koordinator -> Umat.
+    await setelahPerubahanJabatan(this.dataSource, ketuaSebelum, actorUserId ?? uid);
 
     const updated = await this.dataSource.query(
       `SELECT u.id, u.uuid, u.phone_number, u.account_status, u.role_id, r.code as role_code,
@@ -1576,18 +1559,11 @@ export class AuthService {
         const pengurusPos = (targetProf[0].pengurus_position || '').toString().toLowerCase();
         const isKoordinator = pengurusPos.includes('koordinator') || roleCode === 'KOORDINATOR' || roleCode === 'KOORDINATOR_KEUSKUPAN';
 
-        // Pengurus Lingkungan duplicate position check
-        if (roleCode === 'PENGURUS_LINGKUNGAN' && targetProf[0].lingkungan_id && targetProf[0].pengurus_position) {
-          const existingApproved = await this.dataSource.query(
-            `SELECT u.id, p.full_name, p.pengurus_position FROM user_profiles p JOIN auth_users u ON p.user_id = u.id WHERE p.lingkungan_id = $1 AND u.id != $2 AND u.account_status = 'APPROVED' AND (LOWER(p.pengurus_position) = LOWER($3) OR (LOWER($3) LIKE '%ketua%' AND LOWER($3) NOT LIKE '%wakil%' AND LOWER(p.pengurus_position) LIKE '%ketua%' AND LOWER(p.pengurus_position) NOT LIKE '%wakil%') OR (LOWER($3) LIKE '%wakil%' AND LOWER(p.pengurus_position) LIKE '%wakil%') OR (LOWER($3) LIKE '%sekretaris%' AND LOWER(p.pengurus_position) LIKE '%sekretaris%') OR (LOWER($3) LIKE '%bendahara%' AND LOWER(p.pengurus_position) LIKE '%bendahara%')) AND (p.is_jabatan_active IS NOT FALSE) AND (p.jabatan_end_year IS NULL OR p.jabatan_end_year >= EXTRACT(YEAR FROM CURRENT_DATE))`,
-            [targetProf[0].lingkungan_id, dto.targetUserId, targetProf[0].pengurus_position],
-          );
-          if (existingApproved.length > 0) {
-            throw new BadRequestException(
-              `Gagal menyetujui akun: Jabatan ${targetProf[0].pengurus_position} pada lingkungan ini sudah terisi dan aktif oleh ${existingApproved[0].full_name}. Tidak boleh ada jabatan pengurus yang ganda dalam satu lingkungan.`,
-            );
-          }
-        }
+        // Hanya 1 orang per jabatan pengurus dalam satu lingkungan
+        await assertSatuJabatanPengurus((sql, params) => this.dataSource.query(sql, params), Number(dto.targetUserId), {
+          accountStatus: 'APPROVED',
+          isJabatanActive: true,
+        });
 
         // Hanya 1 Ketua Romo aktif per paroki / per ordo
         await assertSatuKetuaRomo((sql, params) => this.dataSource.query(sql, params), Number(dto.targetUserId), {
@@ -1805,10 +1781,12 @@ export class AuthService {
   ) {
     const uid = parseInt(userId);
     const ketuaSebelum = await snapshotRomo(this.dataSource, uid);
-    await assertSatuKetuaRomo((sql, params) => this.dataSource.query(sql, params), uid, {
+    const statusChange = {
       accountStatus: body.status,
       isJabatanActive: body.isJabatanActive ?? (body.status === 'APPROVED' ? true : undefined),
-    });
+    };
+    await assertSatuKetuaRomo((sql, params) => this.dataSource.query(sql, params), uid, statusChange);
+    await assertSatuJabatanPengurus((sql, params) => this.dataSource.query(sql, params), uid, statusChange);
     await this.dataSource.query(
       `UPDATE auth_users SET account_status = $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2`,
       [body.status, uid],
@@ -1826,7 +1804,7 @@ export class AuthService {
     } else if (body.status === 'REJECTED') {
       await this.dataSource.query(`UPDATE user_profiles SET is_jabatan_active = false WHERE user_id = $1 AND (pengurus_position IS NOT NULL OR romo_position = 'KETUA_ROMO' OR UPPER(romo_position) LIKE '%KETUA%' OR UPPER(romo_position) LIKE '%KEPALA%')`, [uid]);
     }
-    await setelahPerubahanRomo(this.dataSource, ketuaSebelum, actorUserId ?? null);
+    await setelahPerubahanJabatan(this.dataSource, ketuaSebelum, actorUserId ?? null);
     return { statusCode: 200, message: `Status akun user ID ${uid} berhasil diubah menjadi ${body.status}` };
   }
 
@@ -1843,8 +1821,31 @@ export class AuthService {
     const roleRes = await this.dataSource.query(`SELECT id FROM roles WHERE code = $1`, [body.roleCode]);
     if (!roleRes.length) throw new BadRequestException('Role tidak valid');
     await this.dataSource.query('UPDATE auth_users SET role_id = $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2', [roleRes[0].id, uid]);
-    await setelahPerubahanRomo(this.dataSource, ketuaSebelum, actorUserId ?? null);
+    await setelahPerubahanJabatan(this.dataSource, ketuaSebelum, actorUserId ?? null);
     return { statusCode: 200, message: `Role user ID ${uid} berhasil diubah menjadi ${body.roleCode}` };
+  }
+
+  /** Riwayat jabatan Pengurus Lingkungan / Koordinator (terbaru dulu). */
+  async getRiwayatJabatanPengurus(filter: { roleCode?: string; userId?: number; lingkunganId?: number; keuskupanId?: number }) {
+    const where: string[] = [];
+    const params: unknown[] = [];
+    if (filter.roleCode) { params.push(filter.roleCode); where.push(`h.role_code = $${params.length}`); }
+    if (filter.userId) { params.push(filter.userId); where.push(`h.user_id = $${params.length}`); }
+    if (filter.lingkunganId) { params.push(filter.lingkunganId); where.push(`h.lingkungan_id = $${params.length}`); }
+    if (filter.keuskupanId) { params.push(filter.keuskupanId); where.push(`h.keuskupan_id = $${params.length}`); }
+    const rows = await this.dataSource.query(
+      `SELECT h.id, h.user_id, p.full_name, h.role_code, h.jabatan, h.keuskupan_id, h.keuskupan_name, h.paroki_id, h.paroki_name,
+              h.lingkungan_id, h.lingkungan_name, h.jabatan_start_year, h.jabatan_end_year, h.jabatan_start_date, h.jabatan_end_date,
+              h.ended_reason, h.ended_at, h.ended_by_user_id, ap.full_name AS ended_by_name
+       FROM pengurus_jabatan_history h
+       LEFT JOIN user_profiles p ON p.user_id = h.user_id
+       LEFT JOIN user_profiles ap ON ap.user_id = h.ended_by_user_id
+       ${where.length ? `WHERE ${where.join(' AND ')}` : ''}
+       ORDER BY h.ended_at DESC, h.id DESC
+       LIMIT 500`,
+      params,
+    );
+    return { statusCode: 200, data: rows };
   }
 
   /** Riwayat Romo yang pernah menjabat Ketua (terbaru dulu). Filter opsional per Romo / paroki / ordo. */

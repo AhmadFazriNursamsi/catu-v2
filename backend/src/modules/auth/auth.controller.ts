@@ -340,6 +340,21 @@ export class AuthController {
   }
 
   @Roles('SUPERADMIN')
+  @Get('admin/pengurus/riwayat-jabatan')
+  @ApiBearerAuth('JWT-auth')
+  @ApiOperation({ summary: 'Riwayat jabatan Pengurus Lingkungan / Koordinator' })
+  async getRiwayatJabatanPengurus(
+    @Query('roleCode') roleCode?: string,
+    @Query('userId') userId?: string,
+    @Query('lingkunganId') lingkunganId?: string,
+    @Query('keuskupanId') keuskupanId?: string,
+  ) {
+    const num = (v?: string) => { const n = parseInt(v ?? '', 10); return n > 0 ? n : undefined; };
+    const role = ['PENGURUS_LINGKUNGAN', 'KOORDINATOR'].includes(String(roleCode)) ? roleCode : undefined;
+    return await this.authService.getRiwayatJabatanPengurus({ roleCode: role, userId: num(userId), lingkunganId: num(lingkunganId), keuskupanId: num(keuskupanId) });
+  }
+
+  @Roles('SUPERADMIN')
   @Get('admin/romo/riwayat-ketua')
   @ApiBearerAuth('JWT-auth')
   @ApiOperation({ summary: 'Riwayat Romo yang pernah menjabat Ketua Romo Paroki / Ordo' })

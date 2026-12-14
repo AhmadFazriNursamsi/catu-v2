@@ -25,17 +25,26 @@ export interface KetuaSnapshot {
   jabatan_start_date: string | null;
   jabatan_end_date: string | null;
   is_jabatan_active: boolean | null;
+  // dipakai riwayat Pengurus / Koordinator
+  pengurus_position?: string | null;
+  keuskupan_id?: number | null;
+  keuskupan_name?: string | null;
+  lingkungan_id?: number | null;
+  lingkungan_name?: string | null;
 }
 
-const SNAPSHOT_SQL = `
+export const SNAPSHOT_SQL = `
   SELECT u.id AS user_id, r.code AS role_code, u.account_status, u.is_active,
          p.paroki_id, pk.name AS paroki_name, p.ordo_id, o.name AS ordo_name, p.romo_position,
-         p.jabatan_start_year, p.jabatan_end_year, p.jabatan_start_date, p.jabatan_end_date, p.is_jabatan_active
+         p.jabatan_start_year, p.jabatan_end_year, p.jabatan_start_date, p.jabatan_end_date, p.is_jabatan_active,
+         p.pengurus_position, p.keuskupan_id, ks.name AS keuskupan_name, p.lingkungan_id, lk.name AS lingkungan_name
   FROM auth_users u
   JOIN roles r ON r.id = u.role_id
   LEFT JOIN user_profiles p ON p.user_id = u.id
   LEFT JOIN paroki pk ON pk.id = p.paroki_id
-  LEFT JOIN ordo o ON o.id = p.ordo_id`;
+  LEFT JOIN ordo o ON o.id = p.ordo_id
+  LEFT JOIN keuskupan ks ON ks.id = p.keuskupan_id
+  LEFT JOIN lingkungan lk ON lk.id = p.lingkungan_id`;
 
 const isRomoRole = (role: unknown) => role === 'ROMO_PAROKI' || role === 'ROMO_ORDO';
 
@@ -61,7 +70,7 @@ export function endDateIso(s: Pick<KetuaSnapshot, 'jabatan_end_date' | 'jabatan_
 }
 
 /** Alasan berakhir untuk Ketua yang masih tercatat Ketua, atau null bila jabatannya masih berlaku. */
-export function alasanBerakhir(s: KetuaSnapshot, today = todayWib()): AlasanAkhirKetua | null {
+export function alasanBerakhir(s: KetuaSnapshot, today = todayWib()): 'MASA_BERAKHIR' | 'DINONAKTIFKAN' | null {
   const end = endDateIso(s);
   if (end && end < today) return 'MASA_BERAKHIR'; // berlaku sampai akhir hari tanggal selesai
   if (s.is_jabatan_active === false) return 'DINONAKTIFKAN';
