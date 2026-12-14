@@ -26,9 +26,9 @@ import { UpdateUserProfileDto } from "../../orders.dto";
 import { FcmService } from "../../fcm.service";
 import { APPROVER_NAME_SQL } from "./approval-policy";
 import { assertSatuKetuaRomo } from "./ketua-romo-guard";
-import { snapshotRomo } from "./ketua-romo-history";
+import { isKetuaMenjabat, snapshotRomo, tutupJabatanKetua } from "./ketua-romo-history";
 import { assertSatuJabatanPengurus } from "./pengurus-jabatan-guard";
-import { setelahPerubahanJabatan } from "./pengurus-jabatan-history";
+import { jenisJabatan, setelahPerubahanJabatan, tutupJabatanPengurus } from "./pengurus-jabatan-history";
 
 @Injectable()
 export class AuthService {
@@ -1823,6 +1823,29 @@ export class AuthService {
     await this.dataSource.query('UPDATE auth_users SET role_id = $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2', [roleRes[0].id, uid]);
     await setelahPerubahanJabatan(this.dataSource, ketuaSebelum, actorUserId ?? null);
     return { statusCode: 200, message: `Role user ID ${uid} berhasil diubah menjadi ${body.roleCode}` };
+  }
+
+  /**
+   * Tombol "Akhiri Jabatan" di web admin: Ketua Romo -> Romo biasa, Pengurus / Koordinator -> Umat.
+   * Jabatannya dicatat di riwayat dengan alasan DIAKHIRI_ADMIN.
+   */
+  async akhiriJabatan(userId: string, actorUserId: number) {
+    const uid = parseInt(userId, 10);
+    if (isNaN(uid)) throw new BadRequestException('User ID tidak valid');
+    const s = await snapshotRomo(this.dataSource, uid);
+    if (!s) throw new NotFoundException('Pengguna tidak ditemukan.');
+    const nama = (await this.dataSource.query('SELECT full_name FROM user_profiles WHERE user_id = $1', [uid]))[0]?.full_name || 'Pengguna';
+    const posisi = s.pengurus_position || 'Pengurus';
+    if (isKetuaMenjabat(s)) {
+      await tutupJabatanKetua(this.dataSource, s, 'DIAKHIRI_ADMIN', actorUserId);
+      return { statusCode: 200, message: `Jabatan Ketua ${nama} telah diakhiri. Kini menjadi Romo biasa.` };
+    }
+    const jenis = jenisJabatan(s);
+    if (jenis) {
+      await tutupJabatanPengurus(this.dataSource, s, jenis, 'DIAKHIRI_ADMIN', actorUserId);
+      return { statusCode: 200, message: `Jabatan ${jenis === 'KOORDINATOR' ? 'Koordinator' : posisi} ${nama} telah diakhiri. Kini menjadi Umat biasa.` };
+    }
+    throw new BadRequestException(`${nama} tidak sedang memegang jabatan Ketua Romo, Pengurus, atau Koordinator.`);
   }
 
   /** Riwayat jabatan Pengurus Lingkungan / Koordinator (terbaru dulu). */

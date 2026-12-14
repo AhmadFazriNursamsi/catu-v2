@@ -5,6 +5,7 @@ import { isKetuaRomoPosition } from './ketua-romo-guard';
 export type AlasanAkhirKetua =
   | 'MASA_BERAKHIR' // tanggal/tahun selesai jabatan sudah lewat
   | 'DINONAKTIFKAN' // jabatan dimatikan admin sebelum masanya habis
+  | 'DIAKHIRI_ADMIN' // admin menekan tombol "Akhiri Jabatan"
   | 'DIGANTI_ROMO_BIASA' // admin mengubah jabatan menjadi Romo biasa
   | 'PINDAH_TEMPAT' // Ketua dipindah ke paroki/ordo lain
   | 'AKUN_TIDAK_AKTIF' // akun tidak lagi disetujui, atau peran bukan Romo lagi

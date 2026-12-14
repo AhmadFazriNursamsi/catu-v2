@@ -80,6 +80,7 @@ function renderKoordinatorTable(filteredKoordinator) {
                           <i data-lucide="eye" class="w-3.5 h-3.5 text-blue-600"></i>
                           <span>Detail</span>
                         </button>
+                        ${renderTombolAkhiriJabatan(u)}
                       </div>
                     </td>
                   </tr>

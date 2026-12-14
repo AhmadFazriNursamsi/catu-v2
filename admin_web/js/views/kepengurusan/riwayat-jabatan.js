@@ -3,6 +3,7 @@
 const ALASAN_AKHIR_PENGURUS = {
   MASA_BERAKHIR: 'Masa jabatan habis',
   DINONAKTIFKAN: 'Dinonaktifkan sebelum masanya habis',
+  DIAKHIRI_ADMIN: 'Diakhiri oleh admin',
   DIGANTI_UMAT: 'Diganti menjadi Umat biasa',
   GANTI_JABATAN: 'Pindah jabatan',
   PINDAH_TEMPAT: 'Pindah tempat',

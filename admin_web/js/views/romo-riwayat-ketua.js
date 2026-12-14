@@ -3,6 +3,7 @@
 const ALASAN_AKHIR_KETUA = {
   MASA_BERAKHIR: 'Masa jabatan habis',
   DINONAKTIFKAN: 'Dinonaktifkan sebelum masanya habis',
+  DIAKHIRI_ADMIN: 'Diakhiri oleh admin',
   DIGANTI_ROMO_BIASA: 'Diganti menjadi Romo biasa',
   PINDAH_TEMPAT: 'Pindah ke tempat lain',
   AKUN_TIDAK_AKTIF: 'Akun tidak lagi disetujui',

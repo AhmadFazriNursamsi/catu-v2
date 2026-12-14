@@ -6,7 +6,7 @@ const load=f=>vm.runInContext(fs.readFileSync(f,'utf8'),ctx,{filename:f});
 const fields=new Proxy({},{get:(t,k)=>typeof k==='string'?(/_id$|^id$|year|total|count/.test(k)?1:X):undefined});
 const order={id:1,status:'CONFIRMED',order_number:X,category_name:X,pemohon_name:X,paroki_name:X,location_name:X,address_detail:X,notes:'a: '+X+' | '+X,keuskupan_name:X,lingkungan_name:X,urgency_name:X,acceptedRomoName:X,items:[{id:1,itemName:X,item_name:X,locationName:X,status:'PENDING',scheduledDate:'2030-01-01'}],scheduled_date:'2030-01-01'};
 const user=new Proxy({id:1,role_code:'UMAT',account_status:'APPROVED'},{get:(t,k)=>k in t?t[k]:(typeof k==='string'?(/_id$|year/.test(k)?1:X):undefined)});
-for(const f of ['config.js','services/html-escape.js','services/approval-helpers.js','services/ketua-romo.js']) { try{load(__dirname+'/../js/'+f)}catch(e){console.log('load',f,e.message)} }
+for(const f of ['config.js','services/html-escape.js','services/approval-helpers.js','services/ketua-romo.js','services/akhiri-jabatan.js']) { try{load(__dirname+'/../js/'+f)}catch(e){console.log('load',f,e.message)} }
 const names=[];
 for(const f of ['views/orders.js','views/umat.js','views/romo.js','views/romo-riwayat-ketua.js','views/kepengurusan/riwayat-jabatan.js','modals/jabatan-dates.js','views/kepengurusan/pengurus.js','views/kepengurusan/koordinator.js','modals/role-rules.js','views/approvals.js','views/master-table.js','modals/user-profile-modal.js','modals/user-edit-modal.js','logs/activity-logs.js','views/master-columns.js','views/master.js','modals/master-modal.js','modals/combobox.js','modals/master-delete-modal.js','views/layout.js','views/overview.js']){try{load(__dirname+'/../js/'+f)}catch(e){console.log('load',f,e.message)}}
 const S=vm.runInContext('state',ctx);
