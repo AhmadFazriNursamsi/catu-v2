@@ -191,5 +191,6 @@ function renderPengurusTab() {
         </div>
 
         ${renderPengurusTable(list)}
+        ${renderRiwayatJabatanSection('PENGURUS_LINGKUNGAN', state.pengurusFilterParoki)}
   `;
 }

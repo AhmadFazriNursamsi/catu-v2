@@ -160,5 +160,6 @@ function renderKoordinatorTab() {
         </div>
 
         ${renderKoordinatorTable(list)}
+        ${renderRiwayatJabatanSection('KOORDINATOR', state.koordinatorFilterKeuskupan)}
   `;
 }

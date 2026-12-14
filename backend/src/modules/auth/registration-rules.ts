@@ -26,7 +26,9 @@ export function registrationError(dto: RegistrationScope): string | null {
       return dto.ordoId ? null : missing('Ordo / tarekat');
     case 'KOORDINATOR':
     case 'KOORDINATOR_KEUSKUPAN':
-      return dto.keuskupanId ? null : missing('Keuskupan');
+      // Koordinator juga Umat: tetap tercatat di lingkungannya.
+      if (!dto.keuskupanId) return missing('Keuskupan');
+      return dto.lingkunganId ? null : missing('Lingkungan');
     default:
       return null;
   }

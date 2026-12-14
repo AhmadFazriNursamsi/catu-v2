@@ -1,4 +1,4 @@
-import { effectiveRole, roleChangeError } from './registration-rules';
+import { effectiveRole, registrationError, roleChangeError } from './registration-rules';
 
 describe('roleChangeError (ganti peran oleh Admin)', () => {
   it('Umat hanya boleh menjadi Pengurus Lingkungan atau Koordinator', () => {
@@ -43,5 +43,13 @@ describe('roleChangeError (ganti peran oleh Admin)', () => {
     expect(effectiveRole('PENGURUS_LINGKUNGAN', 'Koordinator')).toBe('KOORDINATOR');
     expect(effectiveRole('UMAT', 'Sekretaris')).toBe('PENGURUS_LINGKUNGAN');
     expect(effectiveRole('UMAT', null)).toBe('UMAT');
+  });
+});
+
+describe('registrationError: Koordinator', () => {
+  it('Koordinator juga Umat: wajib Keuskupan dan Lingkungan', () => {
+    expect(registrationError({ roleCode: 'KOORDINATOR' })).toMatch(/Keuskupan/);
+    expect(registrationError({ roleCode: 'KOORDINATOR', keuskupanId: 1 })).toMatch(/Lingkungan/);
+    expect(registrationError({ roleCode: 'KOORDINATOR_KEUSKUPAN', keuskupanId: 1, lingkunganId: 4 })).toBeNull();
   });
 });

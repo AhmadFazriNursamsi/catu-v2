@@ -2,14 +2,18 @@ import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/commo
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
 import { turunkanKetuaBerakhir } from './ketua-romo-history';
+import { turunkanPengurusBerakhir } from './pengurus-jabatan-history';
 
 const TICK_MS = 60 * 60 * 1000; // tiap jam: pergantian tanggal (WIB) terjangkau paling lambat 1 jam
 const FIRST_RUN_MS = 60 * 1000; // setelah aplikasi siap (migrasi sudah jalan)
 
-/** Ketua Romo yang masa jabatannya habis otomatis menjadi Romo biasa; jabatan lamanya dicatat di riwayat. */
+/**
+ * Jabatan yang masanya habis (atau dinonaktifkan) ditutup otomatis dan dicatat di riwayat:
+ * Ketua Romo -> Romo biasa; Pengurus Lingkungan & Koordinator -> Umat biasa.
+ */
 @Injectable()
-export class KetuaRomoJabatanService implements OnModuleInit, OnModuleDestroy {
-  private readonly logger = new Logger(KetuaRomoJabatanService.name);
+export class JabatanBerakhirService implements OnModuleInit, OnModuleDestroy {
+  private readonly logger = new Logger(JabatanBerakhirService.name);
   private timers: NodeJS.Timeout[] = [];
   private running = false;
 
@@ -32,10 +36,12 @@ export class KetuaRomoJabatanService implements OnModuleInit, OnModuleDestroy {
     if (this.running) return;
     this.running = true;
     try {
-      const n = await turunkanKetuaBerakhir(this.dataSource);
-      if (n > 0) this.logger.log(`${n} Ketua Romo yang masa jabatannya berakhir dijadikan Romo biasa (riwayat dicatat)`);
+      const romo = await turunkanKetuaBerakhir(this.dataSource);
+      if (romo > 0) this.logger.log(`${romo} Ketua Romo yang masa jabatannya berakhir dijadikan Romo biasa (riwayat dicatat)`);
+      const pengurus = await turunkanPengurusBerakhir(this.dataSource);
+      if (pengurus > 0) this.logger.log(`${pengurus} Pengurus/Koordinator yang masa jabatannya berakhir dijadikan Umat (riwayat dicatat)`);
     } catch (e) {
-      this.logger.error(`Gagal memproses akhir jabatan Ketua Romo: ${(e as Error).message}`);
+      this.logger.error(`Gagal memproses akhir masa jabatan: ${(e as Error).message}`);
     } finally {
       this.running = false;
     }
