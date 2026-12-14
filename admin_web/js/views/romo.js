@@ -123,7 +123,7 @@ function renderRomoParokiTable(filtered) {
 
       const allRomoParokiUsers = state.users.filter(u => (u.role_code || u.roleCode || '').toUpperCase() === 'ROMO_PAROKI');
       const parokiList = state.paroki?.length > 0 ? state.paroki : Array.from(new Set(allRomoParokiUsers.map(u => u.paroki_name).filter(Boolean))).map(name => ({ id: name, name }));
-      const positionList = ['Kepala Romo Paroki', 'Romo Paroki'];
+      const positionList = ['Ketua Romo Paroki', 'Romo Paroki'];
 
       const list = state.users.filter(u => {
         const role = (u.role_code || u.roleCode || '').toUpperCase();
@@ -131,7 +131,7 @@ function renderRomoParokiTable(filtered) {
         if (role !== 'ROMO_PAROKI' || status !== 'APPROVED') return false;
 
         if (state.romoParokiFilterPosition) {
-          if ((u.romo_position || '') !== state.romoParokiFilterPosition) return false;
+          if (getRomoParokiPositionLabel(u.romo_position) !== state.romoParokiFilterPosition) return false;
         }
 
         if (state.romoParokiFilterParoki) {
@@ -143,7 +143,7 @@ function renderRomoParokiTable(filtered) {
           const name = (u.full_name || u.fullName || '').toLowerCase();
           const email = (u.email || '').toLowerCase();
           const phone = (u.phone_number || u.phoneNumber || '').toLowerCase();
-          const pos = (u.romo_position || '').toLowerCase();
+          const pos = getRomoParokiPositionLabel(u.romo_position).toLowerCase();
           const par = (u.paroki_name || u.parokiName || '').toLowerCase();
           const kota = (u.kota_name || u.address || '').toLowerCase();
           const prov = (u.provinsi_name || '').toLowerCase();
@@ -169,7 +169,7 @@ function renderRomoParokiTable(filtered) {
                     class="w-full sm:w-auto pl-3.5 pr-8 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-400 shadow-sm">
                     <option value="">Semua Posisi Pastoral</option>
                     ${positionList.map(pos => `
-                      <option value="${escapeHtml(pos)}" ${state.romoParokiFilterPosition === pos ? 'selected' : ''}>${escapeHtml(pos === 'Kepala Romo Paroki' ? 'Ketua Romo Paroki' : pos)}</option>
+                      <option value="${escapeHtml(pos)}" ${state.romoParokiFilterPosition === pos ? 'selected' : ''}>${escapeHtml(pos)}</option>
                     `).join('')}
                   </select>
                 </div>
@@ -199,6 +199,7 @@ function renderRomoParokiTable(filtered) {
             </div>
 
             ${renderRomoParokiTable(list)}
+            ${renderRiwayatKetuaSection('ROMO_PAROKI', state.romoParokiFilterParoki)}
       `;
     }
 
@@ -358,6 +359,7 @@ function renderRomoParokiTable(filtered) {
             </div>
           </div>
         </div>
+        ${renderRiwayatKetuaSection('ROMO_ORDO', state.romoOrdoFilterOrdo)}
       `;
     }
 
