@@ -26,6 +26,7 @@ import { UpdateUserProfileDto } from "../../orders.dto";
 import { FcmService } from "../../fcm.service";
 import { APPROVER_NAME_SQL } from "./approval-policy";
 import { assertSatuKetuaRomo } from "./ketua-romo-guard";
+import { setelahPerubahanRomo, snapshotRomo } from "./ketua-romo-history";
 
 @Injectable()
 export class AuthService {
@@ -1294,9 +1295,11 @@ export class AuthService {
   async updateProfile(
     userId: string,
     dto: UpdateUserProfileDto & { gender?: 'L' | 'P' },
+    actorUserId?: number,
   ) {
     const uid = parseInt(userId);
     if (isNaN(uid)) throw new BadRequestException('User ID tidak valid');
+    const ketuaSebelum = await snapshotRomo(this.dataSource, uid);
 
     if (dto.phoneNumber) {
       let cleanPhone = dto.phoneNumber.trim().replace(/\D/g, '');
@@ -1498,6 +1501,9 @@ export class AuthService {
         values,
       );
     }
+
+    // Jabatan Ketua yang berakhir/diganti: dicatat di riwayat, Romo menjadi Romo biasa.
+    await setelahPerubahanRomo(this.dataSource, ketuaSebelum, actorUserId ?? uid);
 
     const updated = await this.dataSource.query(
       `SELECT u.id, u.uuid, u.phone_number, u.account_status, u.role_id, r.code as role_code,
@@ -1795,8 +1801,10 @@ export class AuthService {
   async updateAdminUserStatus(
     userId: string,
     body: { status: string; isJabatanActive?: boolean },
+    actorUserId?: number,
   ) {
     const uid = parseInt(userId);
+    const ketuaSebelum = await snapshotRomo(this.dataSource, uid);
     await assertSatuKetuaRomo((sql, params) => this.dataSource.query(sql, params), uid, {
       accountStatus: body.status,
       isJabatanActive: body.isJabatanActive ?? (body.status === 'APPROVED' ? true : undefined),
@@ -1818,11 +1826,13 @@ export class AuthService {
     } else if (body.status === 'REJECTED') {
       await this.dataSource.query(`UPDATE user_profiles SET is_jabatan_active = false WHERE user_id = $1 AND (pengurus_position IS NOT NULL OR romo_position = 'KETUA_ROMO' OR UPPER(romo_position) LIKE '%KETUA%' OR UPPER(romo_position) LIKE '%KEPALA%')`, [uid]);
     }
+    await setelahPerubahanRomo(this.dataSource, ketuaSebelum, actorUserId ?? null);
     return { statusCode: 200, message: `Status akun user ID ${uid} berhasil diubah menjadi ${body.status}` };
   }
 
-  async updateAdminUserRole(userId: string, body: { roleCode: string }, actorRole?: string) {
+  async updateAdminUserRole(userId: string, body: { roleCode: string }, actorRole?: string, actorUserId?: number) {
     const uid = parseInt(userId);
+    const ketuaSebelum = await snapshotRomo(this.dataSource, uid);
     if (body.roleCode === 'SUPERADMIN' && actorRole !== 'SUPERADMIN') {
       throw new ForbiddenException('Hanya Super Admin yang dapat memberikan peran Super Admin');
     }
@@ -1833,7 +1843,30 @@ export class AuthService {
     const roleRes = await this.dataSource.query(`SELECT id FROM roles WHERE code = $1`, [body.roleCode]);
     if (!roleRes.length) throw new BadRequestException('Role tidak valid');
     await this.dataSource.query('UPDATE auth_users SET role_id = $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2', [roleRes[0].id, uid]);
+    await setelahPerubahanRomo(this.dataSource, ketuaSebelum, actorUserId ?? null);
     return { statusCode: 200, message: `Role user ID ${uid} berhasil diubah menjadi ${body.roleCode}` };
+  }
+
+  /** Riwayat Romo yang pernah menjabat Ketua (terbaru dulu). Filter opsional per Romo / paroki / ordo. */
+  async getRiwayatKetuaRomo(filter: { userId?: number; parokiId?: number; ordoId?: number }) {
+    const where: string[] = [];
+    const params: unknown[] = [];
+    if (filter.userId) { params.push(filter.userId); where.push(`h.user_id = $${params.length}`); }
+    if (filter.parokiId) { params.push(filter.parokiId); where.push(`h.paroki_id = $${params.length}`); }
+    if (filter.ordoId) { params.push(filter.ordoId); where.push(`h.ordo_id = $${params.length}`); }
+    const rows = await this.dataSource.query(
+      `SELECT h.id, h.user_id, p.full_name, h.role_code, h.paroki_id, h.paroki_name, h.ordo_id, h.ordo_name, h.romo_position,
+              h.jabatan_start_year, h.jabatan_end_year, h.jabatan_start_date, h.jabatan_end_date,
+              h.ended_reason, h.ended_at, h.ended_by_user_id, ap.full_name AS ended_by_name
+       FROM romo_ketua_history h
+       LEFT JOIN user_profiles p ON p.user_id = h.user_id
+       LEFT JOIN user_profiles ap ON ap.user_id = h.ended_by_user_id
+       ${where.length ? `WHERE ${where.join(' AND ')}` : ''}
+       ORDER BY h.ended_at DESC, h.id DESC
+       LIMIT 500`,
+      params,
+    );
+    return { statusCode: 200, data: rows };
   }
 
   async updateAdminOrderStatus(orderId: string, body: { status: string }) {

@@ -272,7 +272,7 @@ export class AuthController {
     await this.guardStatusChange(user, Number(userIdParam), dto);
     await this.assertRoleChange(userIdParam, (dto as any).roleCode ?? (dto as any).role_code);
     const move = this.access.isAdmin(user) ? null : await this.regionTransfer.extract(Number(userIdParam), dto as any); // Admin: wilayah langsung berlaku
-    const result = await this.authService.updateProfile(userIdParam, dto);
+    const result = await this.authService.updateProfile(userIdParam, dto, user.sub);
     if (!move) return result;
     await this.regionTransfer.request(Number(userIdParam), move);
     return { ...result, accountStatus: 'PENDING_APPROVAL', regionTransfer: 'PENDING' };
@@ -288,7 +288,7 @@ export class AuthController {
     await this.regionTransfer.assertRejected(userId);
     await this.guardStatusChange(user, userId, dto);
     await this.assertRoleChange(String(userId), (dto as any).roleCode ?? (dto as any).role_code);
-    await this.authService.updateProfile(String(userId), dto);
+    await this.authService.updateProfile(String(userId), dto, user.sub);
     await this.regionTransfer.resubmit(userId);
     return { statusCode: 200, message: 'Pendaftaran diajukan ulang.', accountStatus: 'PENDING_APPROVAL' };
   }
@@ -323,7 +323,7 @@ export class AuthController {
     @Body() body: { status: string; isJabatanActive?: boolean },
   ) {
     await this.guardStatusChange(user, Number(userIdParam), { accountStatus: body.status });
-    return await this.authService.updateAdminUserStatus(userIdParam, body);
+    return await this.authService.updateAdminUserStatus(userIdParam, body, user.sub);
   }
 
   @Roles(...ADMIN_ROLES)
@@ -331,11 +331,25 @@ export class AuthController {
   @ApiBearerAuth('JWT-auth')
   @ApiOperation({ summary: 'Update Role Pengguna oleh Admin' })
   async updateAdminUserRole(
+    @CurrentUser() user: AuthUser,
     @Param('userId') userIdParam: string,
     @Body() body: { roleCode: string },
   ) {
     await this.assertRoleChange(userIdParam, body.roleCode);
-    return await this.authService.updateAdminUserRole(userIdParam, body);
+    return await this.authService.updateAdminUserRole(userIdParam, body, user.roleCode, user.sub);
+  }
+
+  @Roles(...ADMIN_ROLES)
+  @Get('admin/romo/riwayat-ketua')
+  @ApiBearerAuth('JWT-auth')
+  @ApiOperation({ summary: 'Riwayat Romo yang pernah menjabat Ketua Romo Paroki / Ordo' })
+  async getRiwayatKetuaRomo(
+    @Query('userId') userId?: string,
+    @Query('parokiId') parokiId?: string,
+    @Query('ordoId') ordoId?: string,
+  ) {
+    const num = (v?: string) => { const n = parseInt(v ?? '', 10); return n > 0 ? n : undefined; };
+    return await this.authService.getRiwayatKetuaRomo({ userId: num(userId), parokiId: num(parokiId), ordoId: num(ordoId) });
   }
 
   @Roles(...ADMIN_ROLES)
