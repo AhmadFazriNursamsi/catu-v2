@@ -4,7 +4,7 @@ import { assertSatuKetuaRomo, isKetuaRomoPosition } from './ketua-romo-guard';
 const Y = new Date().getFullYear();
 
 function setup(current: Record<string, unknown> | null, others: Array<{ id: number; full_name: string }> = []) {
-  const query = jest.fn(async (sql: string) => (sql.includes('WHERE u.id = $1') ? (current ? [current] : []) : others));
+  const query = jest.fn(async (sql: string, _params?: unknown[]) => (sql.includes('WHERE u.id = $1') ? (current ? [current] : []) : others));
   return { query, otherCalls: () => query.mock.calls.filter(([sql]) => !sql.includes('WHERE u.id = $1')) };
 }
 
