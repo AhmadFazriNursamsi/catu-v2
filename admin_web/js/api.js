@@ -207,49 +207,12 @@
 
       const curYear = new Date().getFullYear();
 
-      if (isApprove && r === 'ROMO_PAROKI') {
-        const romoPos = (targetUser?.romo_position || targetUser?.romoPosition || '').toString().toLowerCase();
-        const isKepala = romoPos.includes('kepala') || romoPos === 'ketua_romo';
-        if (isKepala) {
-          const tParoki = targetUser?.paroki_id || targetUser?.parokiId;
-          const existKepala = state.users.find(o => {
-            if (String(o.id) === String(targetUser.id)) return false;
-            if ((o.role_code || o.roleCode || '').toUpperCase() !== 'ROMO_PAROKI') return false;
-            if ((o.account_status || o.accountStatus || '').toUpperCase() !== 'APPROVED') return false;
-            if (String(o.paroki_id || o.parokiId) !== String(tParoki)) return false;
-            const oPos = (o.romo_position || o.romoPosition || '').toLowerCase();
-            if (!oPos.includes('kepala') && oPos !== 'ketua_romo') return false;
-            const endY = o.jabatan_end_year || o.jabatanEndYear;
-            const isExp = endY ? parseInt(endY) < curYear : false;
-            return (o.is_jabatan_active !== false && o.isJabatanActive !== false) && !isExp;
-          });
-          if (existKepala) {
-            showToast(`Gagal menyetujui: Paroki ini sudah memiliki Ketua Romo Paroki aktif (${existKepala.full_name || existKepala.fullName}). Hanya boleh ada 1 Ketua per paroki.`, 'error', 'Kepala Romo Ganda');
-            return;
-          }
-        }
-      }
-
-      if (isApprove && r === 'ROMO_ORDO') {
-        const romoPos = (targetUser?.romo_position || targetUser?.romoPosition || '').toString().toLowerCase();
-        const isKetua = romoPos.includes('ketua') || romoPos === 'ketua_romo';
-        if (isKetua) {
-          const tOrdo = targetUser?.ordo_id || targetUser?.ordoId;
-          const existKetua = state.users.find(o => {
-            if (String(o.id) === String(targetUser.id)) return false;
-            if ((o.role_code || o.roleCode || '').toUpperCase() !== 'ROMO_ORDO') return false;
-            if ((o.account_status || o.accountStatus || '').toUpperCase() !== 'APPROVED') return false;
-            if (String(o.ordo_id || o.ordoId) !== String(tOrdo)) return false;
-            const oPos = (o.romo_position || o.romoPosition || '').toLowerCase();
-            if (!oPos.includes('ketua') && oPos !== 'ketua_romo') return false;
-            const endY = o.jabatan_end_year || o.jabatanEndYear;
-            const isExp = endY ? parseInt(endY) < curYear : false;
-            return (o.is_jabatan_active !== false && o.isJabatanActive !== false) && !isExp;
-          });
-          if (existKetua) {
-            showToast(`Gagal menyetujui: Ordo ini sudah memiliki Ketua Romo Ordo aktif (${existKetua.full_name || existKetua.fullName}). Hanya boleh ada 1 Ketua per ordo.`, 'error', 'Ketua Romo Ordo Ganda');
-            return;
-          }
+      if (isApprove && (r === 'ROMO_PAROKI' || r === 'ROMO_ORDO') && isKetuaRomoPos(targetUser?.romo_position || targetUser?.romoPosition)) {
+        const tempat = r === 'ROMO_PAROKI' ? 'Paroki' : 'Ordo';
+        const lain = findKetuaRomoLain(r, ketuaRomoScopeId(targetUser, r), targetUser.id);
+        if (lain) {
+          showToast(`Gagal menyetujui: ${tempat} ini sudah memiliki Ketua Romo ${tempat} aktif (${lain.full_name || lain.fullName}). Hanya boleh ada 1 Ketua per ${tempat.toLowerCase()}.`, 'error', `Ketua Romo ${tempat} Ganda`);
+          return;
         }
       }
 

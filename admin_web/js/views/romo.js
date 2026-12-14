@@ -1,7 +1,7 @@
 // ── Romo Paroki & Romo Ordo Management Views ──
 function getRomoParokiPositionLabel(pos) {
   const p = (pos || '').trim();
-  if (p.toLowerCase().includes('kepala') || p.toUpperCase() === 'KETUA_ROMO') {
+  if (isKetuaRomoPos(p)) {
     return 'Ketua Romo Paroki';
   }
   if (p === 'ROMO_BIASA') return 'Romo Paroki';
@@ -10,14 +10,14 @@ function getRomoParokiPositionLabel(pos) {
 
 function getRomoOrdoPositionLabel(pos) {
   const p = (pos || '').trim();
-  if (p.toLowerCase().includes('ketua') || p.toUpperCase() === 'KETUA_ROMO') {
+  if (isKetuaRomoPos(p)) {
     return 'Ketua Romo Ordo';
   }
   return 'Romo Ordo';
 }
 
 function romoBadge(text, tone) {
-  const c = { green: 'bg-emerald-50 text-emerald-800 border-emerald-200|bg-emerald-500', red: 'bg-rose-50 text-rose-700 border-rose-200|bg-rose-500' }[tone].split('|');
+  const c = { green: 'bg-emerald-50 text-emerald-800 border-emerald-200|bg-emerald-500', red: 'bg-rose-50 text-rose-700 border-rose-200|bg-rose-500', amber: 'bg-amber-50 text-amber-800 border-amber-300|bg-amber-500' }[tone].split('|');
   return `<span class="inline-flex items-center space-x-1.5 px-2.5 py-0.5 rounded-full ${c[0]} border font-bold text-[10.5px]"><span class="w-1.5 h-1.5 rounded-full ${c[1]}"></span><span>${text}</span></span>`;
 }
 
@@ -28,15 +28,20 @@ function renderRomoAccountBadge(u) {
 }
 
 // Status JABATAN: hanya untuk Ketua Romo (punya masa jabatan); Romo biasa tidak punya masa jabatan.
-function renderRomoStatusBadge(u, isLeader) {
+// Ketua ganda (data lama): ditandai agar Admin mengakhiri salah satu jabatan.
+function renderRomoStatusBadge(u, isLeader, gandaIds) {
   if (!isLeader) return '<span class="text-slate-400 font-semibold text-xs" title="Romo biasa tidak memiliki masa jabatan">—</span>';
   const currentYear = new Date().getFullYear();
-  const endY = u.jabatan_end_year || (u.jabatan_end_date ? new Date(u.jabatan_end_date).getFullYear() : null);
+  const endY = jabatanRomoEndYear(u);
   const isExpired = (endY && endY < currentYear) || u.is_jabatan_active === false;
-  return isExpired ? romoBadge('BERAKHIR', 'red') : romoBadge('AKTIF', 'green');
+  if (isExpired) return romoBadge('BERAKHIR', 'red');
+  const ganda = gandaIds && gandaIds.has(String(u.id))
+    ? `<div class="mt-1" title="Ada lebih dari 1 Ketua aktif di tempat yang sama. Akhiri jabatan salah satunya.">${romoBadge('KETUA GANDA', 'amber')}</div>` : '';
+  return romoBadge('AKTIF', 'green') + ganda;
 }
 
 function renderRomoParokiTable(filtered) {
+      const gandaP = ketuaRomoGandaIds('ROMO_PAROKI');
       return `<div class="overflow-x-auto">
               <table class="w-full min-w-[860px] text-left text-xs">
                 <thead class="bg-slate-50 text-slate-600 font-bold border-b border-slate-200 tracking-wider uppercase text-[10.5px]">
@@ -80,7 +85,7 @@ function renderRomoParokiTable(filtered) {
                         ${renderRomoAccountBadge(u)}
                       </td>
                       <td class="px-6 py-4 text-center">
-                        ${renderRomoStatusBadge(u, (u.romo_position || '').toLowerCase().includes('kepala') || (u.romo_position || '').toUpperCase() === 'KETUA_ROMO')}
+                        ${renderRomoStatusBadge(u, isKetuaRomoPos(u.romo_position), gandaP)}
                       </td>
                       <td class="px-6 py-4 font-semibold text-slate-700">
                         <span class="inline-flex items-center space-x-1.5 text-xs">
@@ -205,6 +210,7 @@ function renderRomoParokiTable(filtered) {
       const allRomoOrdoUsers = state.users.filter(u => (u.role_code || u.roleCode || '').toUpperCase() === 'ROMO_ORDO');
       const ordoList = state.ordo?.length > 0 ? state.ordo : Array.from(new Set(allRomoOrdoUsers.map(u => u.ordo_name).filter(Boolean))).map(name => ({ id: name, name }));
       const positionList = ['Ketua Romo Ordo', 'Romo Ordo'];
+      const gandaO = ketuaRomoGandaIds('ROMO_ORDO');
 
       const list = state.users.filter(u => {
         const role = (u.role_code || u.roleCode || '').toUpperCase();
@@ -322,7 +328,7 @@ function renderRomoParokiTable(filtered) {
                         ${renderRomoAccountBadge(u)}
                       </td>
                       <td class="px-6 py-4 text-center">
-                        ${renderRomoStatusBadge(u, (u.romo_position || '').toLowerCase().includes('ketua') || (u.romo_position || '').toUpperCase() === 'KETUA_ROMO')}
+                        ${renderRomoStatusBadge(u, isKetuaRomoPos(u.romo_position), gandaO)}
                       </td>
                       <td class="px-6 py-4 font-semibold text-slate-700">
                         <span class="inline-flex items-center space-x-1.5 text-xs">
