@@ -218,6 +218,12 @@ function renderEditUserHeader(u, uName, status, roleCode) {
           renderApp();
           return;
         }
+        // Koordinator juga Umat: wajib tercatat di lingkungannya.
+        if (!(payload.lingkunganId || u.lingkungan_id || u.lingkunganId)) {
+          state.editFormError = 'Koordinator juga Umat: wajib memilih Paroki, Wilayah, dan Lingkungan tempat ia terdaftar.';
+          renderApp();
+          return;
+        }
       } else if (roleCode === 'PENGURUS_LINGKUNGAN') {
         const pos = document.getElementById('editPengurusPosition');
         if (pos) payload.pengurusPosition = pos.value;
