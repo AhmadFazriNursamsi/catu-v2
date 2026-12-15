@@ -1,4 +1,4 @@
-// ── Status akun di form Edit, Nonaktifkan Romo (pensiun), Hapus Akun, dan Riwayat Status Akun ──
+// ── Status akun di form Edit, Nonaktifkan Romo (pensiun), dan Hapus Akun ── (riwayatnya: views/riwayat.js)
 // Romo: Approved / Pending / Nonaktif (pensiun). Peran lain (Umat, Pengurus, Koordinator): Approved / Pending saja.
 // Nonaktif = akun tidak bisa login & tidak menerima pelayanan (auth_users.is_active = false), bukan status persetujuan.
 
@@ -87,7 +87,7 @@ function konfirmasiHapusAkun(userId) {
     title: 'Hapus Akun?',
     subtitle: `Akun <strong class="text-slate-900 font-extrabold">${nama}</strong> akan dihapus: tidak bisa login lagi, data pribadinya
       dihapus, dan jabatannya (bila ada) diakhiri. Riwayat pelayanan tetap ada dengan nama "Pengguna terhapus".
-      Penghapusan dicatat di Riwayat Status Akun. <strong class="text-rose-700">Tidak bisa dibatalkan.</strong>`,
+      Penghapusan dicatat di menu Riwayat Perubahan. <strong class="text-rose-700">Tidak bisa dibatalkan.</strong>`,
     icon: 'trash-2',
     iconBg: 'bg-rose-50 text-rose-600 border-rose-200',
     confirmText: 'Ya, Hapus Akun',
@@ -117,87 +117,4 @@ function konfirmasiHapusAkun(userId) {
     },
   };
   renderApp();
-}
-
-// ── Riwayat Status Akun (Super Admin) ──
-const AKSI_AKUN_LABEL = {
-  NONAKTIF: 'Dinonaktifkan',
-  AKTIF_KEMBALI: 'Diaktifkan kembali',
-  STATUS: 'Status diubah',
-  HAPUS: 'Dihapus',
-};
-
-async function loadRiwayatAkun() {
-  if (!isSuperAdminUser() || state.riwayatAkunLoading) return;
-  state.riwayatAkunLoading = true;
-  state.riwayatAkunError = '';
-  renderApp();
-  try {
-    const res = await fetch(`${API_BASE}/auth/admin/riwayat-akun`);
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.message || 'Gagal memuat riwayat akun.');
-    state.riwayatAkun = Array.isArray(data.data) ? data.data : [];
-  } catch (e) {
-    state.riwayatAkunError = e.message || 'Gagal memuat riwayat akun.';
-  }
-  state.riwayatAkunLoading = false;
-  renderApp();
-}
-
-function toggleRiwayatAkun() {
-  state.riwayatAkunOpen = !state.riwayatAkunOpen;
-  if (state.riwayatAkunOpen) loadRiwayatAkun();
-  else renderApp();
-}
-
-function renderRiwayatAkunSection() {
-  if (!isSuperAdminUser()) return '';
-  const open = !!state.riwayatAkunOpen;
-  const rows = state.riwayatAkun || [];
-  const waktu = ts => {
-    const d = new Date(ts);
-    return isNaN(d.getTime()) ? '-' : d.toLocaleString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' });
-  };
-  let body = '';
-  if (open) {
-    if (state.riwayatAkunLoading) body = '<p class="px-6 py-8 text-center text-xs font-semibold text-slate-500">Memuat riwayat…</p>';
-    else if (state.riwayatAkunError) body = `<p class="px-6 py-6 text-center text-xs font-semibold text-rose-700">${escapeHtml(state.riwayatAkunError)}</p>`;
-    else if (rows.length === 0) body = '<p class="px-6 py-8 text-center text-xs font-semibold text-slate-500">Belum ada riwayat status akun.</p>';
-    else body = `<div class="overflow-x-auto">
-        <table class="w-full min-w-[1000px] text-left text-xs">
-          <thead class="bg-slate-50 text-slate-600 font-bold border-b border-slate-200 tracking-wider uppercase text-[10.5px]">
-            <tr>
-              <th class="px-6 py-3">WAKTU</th><th class="px-6 py-3">NAMA</th><th class="px-6 py-3">PERAN</th><th class="px-6 py-3">WILAYAH</th>
-              <th class="px-6 py-3">TINDAKAN</th><th class="px-6 py-3">STATUS</th><th class="px-6 py-3">ALASAN</th><th class="px-6 py-3">OLEH</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-slate-100 font-medium text-slate-700">
-            ${rows.map(h => `
-              <tr>
-                <td class="px-6 py-3 whitespace-nowrap">${escapeHtml(waktu(h.created_at))}</td>
-                <td class="px-6 py-3 font-bold text-slate-900">${escapeHtml(h.full_name || '-')}</td>
-                <td class="px-6 py-3">${escapeHtml(h.role_code || '-')}</td>
-                <td class="px-6 py-3">${escapeHtml(h.wilayah || '-')}</td>
-                <td class="px-6 py-3 font-bold ${h.action === 'HAPUS' ? 'text-rose-700' : h.action === 'NONAKTIF' ? 'text-amber-700' : 'text-slate-800'}">${escapeHtml(AKSI_AKUN_LABEL[h.action] || h.action)}</td>
-                <td class="px-6 py-3 whitespace-nowrap">${escapeHtml(h.from_status || '-')} → ${escapeHtml(h.to_status || '-')}</td>
-                <td class="px-6 py-3">${escapeHtml(h.reason || '-')}</td>
-                <td class="px-6 py-3">${escapeHtml(h.actor_name || '-')}</td>
-              </tr>`).join('')}
-          </tbody>
-        </table>
-      </div>`;
-  }
-  return `
-    <div class="mt-6 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-      <button onclick="toggleRiwayatAkun()" class="w-full flex items-center justify-between px-6 py-4 hover:bg-slate-50 transition text-left">
-        <span class="flex items-center gap-2">
-          <i data-lucide="history" class="w-4 h-4 text-blue-700"></i>
-          <span class="font-extrabold text-slate-900 text-sm">Riwayat Status Akun (nonaktif, aktif kembali, perubahan status, hapus)</span>
-          <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-indigo-100 text-indigo-700 border border-indigo-200">SUPER ADMIN</span>
-          ${open && state.riwayatAkun ? `<span class="text-[11px] font-bold text-slate-500">${rows.length} catatan</span>` : ''}
-        </span>
-        <i data-lucide="${open ? 'chevron-up' : 'chevron-down'}" class="w-4 h-4 text-slate-500"></i>
-      </button>
-      ${open ? `<div class="border-t border-slate-100">${body}</div>` : ''}
-    </div>`;
 }

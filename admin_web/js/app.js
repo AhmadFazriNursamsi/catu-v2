@@ -62,6 +62,9 @@
       if (state.currentTab === 'activity_logs') {
         return typeof isSuperAdminUser === 'function' && isSuperAdminUser() ? renderActivityLogsTab() : renderUnauthorizedTab('Log Aktivitas');
       }
+      if (state.currentTab === 'riwayat') {
+        return typeof isSuperAdminUser === 'function' && isSuperAdminUser() ? renderRiwayatTab() : renderUnauthorizedTab('Riwayat Perubahan');
+      }
       if (state.currentTab === 'all_users') {
         return typeof isSuperAdminUser === 'function' && isSuperAdminUser() ? renderAllUsersTab() : renderUnauthorizedTab('Semua User Aktif');
       }

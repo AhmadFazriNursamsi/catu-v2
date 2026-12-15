@@ -6,6 +6,8 @@ import {
   Get,
   Param,
   ParseIntPipe,
+  Ip,
+  Headers,
   Query,
   HttpCode,
   BadRequestException,
@@ -349,9 +351,11 @@ export class AuthController {
     @CurrentUser() user: AuthUser,
     @Param('userId', ParseIntPipe) userId: number,
     @Body() body: { aktif: boolean; alasan?: string },
+    @Ip() ip: string,
+    @Headers('user-agent') userAgent?: string,
   ) {
     if (typeof body?.aktif !== 'boolean') throw new BadRequestException('Field "aktif" wajib true/false.');
-    return await this.akunAdmin.setAktif(userId, body.aktif, body.alasan, user);
+    return await this.akunAdmin.setAktif(userId, body.aktif, body.alasan, { sub: user.sub, roleCode: user.roleCode, ip, userAgent });
   }
 
   @Roles('SUPERADMIN')
@@ -363,8 +367,10 @@ export class AuthController {
     @CurrentUser() user: AuthUser,
     @Param('userId', ParseIntPipe) userId: number,
     @Body() body: { alasan?: string },
+    @Ip() ip: string,
+    @Headers('user-agent') userAgent?: string,
   ) {
-    return await this.akunAdmin.hapus(userId, body?.alasan, user);
+    return await this.akunAdmin.hapus(userId, body?.alasan, { sub: user.sub, roleCode: user.roleCode, ip, userAgent });
   }
 
   @Roles('SUPERADMIN')

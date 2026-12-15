@@ -135,5 +135,6 @@ function renderAllUsersTab() {
         </div>
       </div>
     </div>
-    ${renderRiwayatAkunSection()}`;
+    <button type="button" onclick="state.riwayatFilter = ''; setTab('riwayat')" class="mt-4 inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-xs font-bold text-blue-700 shadow-sm">
+      <i data-lucide="history" class="w-4 h-4"></i>Lihat akun yang dihapus / dinonaktifkan di Riwayat Perubahan</button>`;
 }

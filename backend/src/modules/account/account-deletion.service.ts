@@ -60,6 +60,13 @@ export class AccountDeletionService {
       if (!password || !(await bcrypt.compare(password, user.password_hash)))
         throw new BadRequestException('Kata sandi salah');
       await this.assertNoActiveService(tx, userId);
+      // Riwayat untuk Super Admin, tanpa nama/nomor: pemilik akun sendiri yang meminta datanya dihapus.
+      await tx.query(
+        `INSERT INTO account_status_history (user_id, full_name, role_code, action, from_status, to_status, reason)
+         SELECT u.id, $2, r.code, 'HAPUS_SENDIRI', u.account_status, 'DIHAPUS', 'Dihapus sendiri oleh pemilik akun lewat aplikasi'
+         FROM auth_users u JOIN roles r ON r.id = u.role_id WHERE u.id = $1`,
+        [userId, DELETED_USER_NAME],
+      );
       await this.anonymize(tx, userId, user.phone_number);
     });
     this.accounts.invalidate(userId);
