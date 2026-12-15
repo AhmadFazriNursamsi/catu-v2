@@ -40,7 +40,7 @@ body {
   color: #ffffff;
   background:
     linear-gradient(rgba(4, 28, 59, 0.62), rgba(4, 28, 59, 0.62)),
-    url('../assets/katedral-jakarta.webp');
+    url('../assets/katedral-jakarta.webp?v=20261215_1');
   background-size: cover;
   background-position: center center;
   background-repeat: no-repeat;

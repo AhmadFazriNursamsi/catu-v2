@@ -25,7 +25,7 @@
         <div class="${isOpen ? 'p-4 sm:p-5' : 'p-3.5'} flex items-center justify-between border-b border-slate-800">
           <div class="flex items-center space-x-3">
             <div class="w-9 h-9 rounded-xl bg-white p-1 shadow border border-blue-500/60 flex items-center justify-center flex-shrink-0">
-              <img src="assets/images/logoCatu.png" alt="CATU" class="h-full object-contain" />
+              <img src="assets/logo-catu.webp" alt="CATU" class="h-full object-contain" />
             </div>
             ${isOpen ? `
               <div>
