@@ -1,6 +1,6 @@
 // ── Pembaruan otomatis & status sambungan ──
 // 1) Setelah deploy, halaman yang sedang terbuka memuat ulang sendiri (tanpa hard refresh): versi build dibaca dari
-//    /build-version.txt (dibuat Dockerfile tiap build) tiap 60 detik dan saat tab kembali aktif.
+//    build-version.txt (dibuat Dockerfile tiap build; alamat relatif agar /dev/ membaca versinya sendiri) tiap 60 detik dan saat tab kembali aktif.
 //    Bila admin sedang mengisi form / membuka jendela, muat ulang ditunda dan muncul tombol "Muat ulang".
 // 2) Pita status di atas layar: "Memuat data…" dan "Server sedang diperbarui, mencoba lagi…" (lihat loadDashboardData).
 
@@ -42,7 +42,7 @@ function isAdminBusy() {
 
 async function fetchBuildVersion() {
   try {
-    const res = await fetch(`/build-version.txt?_t=${Date.now()}`, { cache: 'no-store' });
+    const res = await fetch(`build-version.txt?_t=${Date.now()}`, { cache: 'no-store' });
     if (!res.ok) return null; // lokal (vite dev) tidak punya berkas ini: fitur diam saja
     const v = (await res.text()).trim();
     return v && v.length < 64 ? v : null;

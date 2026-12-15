@@ -47,7 +47,8 @@ services:
       PUBLIC_API_URL: ${PUBLIC_API_URL:-${DEV_PUBLIC_ORIGIN:-https://catu.devoutsys.com}/dev/api}
       PUBLIC_APK_URL: ${PUBLIC_APK_URL:-${DEV_PUBLIC_ORIGIN:-https://catu.devoutsys.com}/dev/api/public/apk}
       ADMIN_WEB_ALLOWED_HOSTS: ${ADMIN_WEB_ALLOWED_HOSTS:-${DEV_PUBLIC_HOST:-catu.devoutsys.com},${DEV_HOST:-localhost}}
-      INTERNAL_BACKEND_URL: http://backend:3000
+      # Nama container, bukan "backend": di shared-network nama itu juga dipakai stack produksi.
+      INTERNAL_BACKEND_URL: http://catu_dev_backend:3000
       PUBLIC_ENV_NAME: DEV
       PUBLIC_STORAGE_PREFIX: dev_
     depends_on:

@@ -48,7 +48,7 @@ localStorage berawalan `dev_`, jadi login dev tidak menimpa sesi produksi (alama
    pita merah **LINGKUNGAN DEV** harus muncul.
 
 ## Jalur /dev di domain produksi (tanpa mengubah gerbang)
-Gerbang publik meneruskan seluruh `catu.devoutsys.com` ke container admin web produksi (Vite, port 3002). Vite itu bisa meneruskan
+Gerbang publik meneruskan `catu.devoutsys.com` ke container admin web produksi (nginx, port 3002). nginx itu bisa meneruskan
 `/dev/api/*` ke backend dev dan `/dev/*` ke web dev bila dua variabel ini diisi pada service **admin_web produksi** (bukan dev):
 
     DEV_BACKEND_URL=http://<IP_SERVER_DEV>:4003
