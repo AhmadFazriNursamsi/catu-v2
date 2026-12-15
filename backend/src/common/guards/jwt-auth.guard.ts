@@ -49,7 +49,9 @@ export class JwtAuthGuard implements CanActivate {
     // tidak boleh memakai API, dan perubahan peran berlaku seketika.
     const account = await this.accounts.get(Number(payload.sub));
     if (!account) throw new UnauthorizedException('Akun tidak ditemukan');
-    if (!account.isActive) throw new ForbiddenException('Akun Anda dinonaktifkan');
+    // 401 (bukan 403): aplikasi HP & web hanya mengakhiri sesi saat 401. Dengan 403 akun yang dihapus/dinonaktifkan
+    // tetap terlihat masuk dan menampilkan data lama.
+    if (!account.isActive) throw new UnauthorizedException('Akun Anda sudah tidak aktif. Hubungi admin CATU.');
     if (account.status !== ACCOUNT_APPROVED) {
       const allowed = this.reflector.getAllAndOverride<boolean>(ALLOW_INACTIVE_KEY, targets);
       if (!allowed) throw new ForbiddenException(INACTIVE_MESSAGES[account.status] ?? 'Akun Anda belum aktif');
