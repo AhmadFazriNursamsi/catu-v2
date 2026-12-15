@@ -1,4 +1,4 @@
-// ── Riwayat Ketua Romo (hanya Super Admin): Romo yang pernah menjabat Ketua Romo Paroki / Ketua Romo Ordo ──
+// ── Riwayat Ketua Romo (Admin & Super Admin): Romo yang pernah menjabat Ketua Romo Paroki / Ketua Romo Ordo ──
 
 const ALASAN_AKHIR_KETUA = {
   MASA_BERAKHIR: 'Masa jabatan habis',
@@ -10,7 +10,7 @@ const ALASAN_AKHIR_KETUA = {
 };
 
 async function loadRiwayatKetuaRomo() {
-  if (!isSuperAdminUser() || state.riwayatKetuaLoading) return;
+  if (state.riwayatKetuaLoading) return;
   state.riwayatKetuaLoading = true;
   state.riwayatKetuaError = '';
   renderApp();
@@ -41,7 +41,6 @@ function formatTanggalRiwayat(ts) {
 
 // scopeFilter: nilai filter Paroki / Ordo yang sedang dipilih di tab (id atau nama), kosong = semua.
 function renderRiwayatKetuaSection(roleCode, scopeFilter) {
-  if (!isSuperAdminUser()) return '';
   const isParoki = roleCode === 'ROMO_PAROKI';
   const tempat = isParoki ? 'Paroki' : 'Ordo';
   const open = !!state[`riwayatKetuaOpen_${roleCode}`];
@@ -100,7 +99,6 @@ function renderRiwayatKetuaSection(roleCode, scopeFilter) {
         <span class="flex items-center gap-2">
           <i data-lucide="history" class="w-4 h-4 text-blue-700"></i>
           <span class="font-extrabold text-slate-900 text-sm">Riwayat Ketua Romo ${tempat}</span>
-          <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-indigo-100 text-indigo-700 border border-indigo-200">SUPER ADMIN</span>
           ${open && state.riwayatKetua ? `<span class="text-[11px] font-bold text-slate-500">${rows.length} catatan</span>` : ''}
         </span>
         <i data-lucide="${open ? 'chevron-up' : 'chevron-down'}" class="w-4 h-4 text-slate-500"></i>

@@ -166,7 +166,7 @@ export class AkunAdminService {
     return { statusCode: 200, message: `Akun ${nama} aktif kembali.` };
   }
 
-  /** Hapus akun (Super Admin): dianonimkan seperti hapus akun sendiri; riwayat menyimpan nama, peran, dan wilayahnya. */
+  /** Hapus akun pengguna (Admin & Super Admin; akun admin tidak bisa): dianonimkan seperti hapus akun sendiri; riwayat menyimpan nama, peran, dan wilayahnya. */
   async hapus(userId: number, reason: string | undefined, actor: PelakuAdmin) {
     const alasan = (reason || '').trim().slice(0, 500);
     if (!alasan) throw new BadRequestException('Alasan penghapusan wajib diisi.');

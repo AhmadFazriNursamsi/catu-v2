@@ -60,7 +60,7 @@ export class AccountDeletionService {
       if (!password || !(await bcrypt.compare(password, user.password_hash)))
         throw new BadRequestException('Kata sandi salah');
       await this.assertNoActiveService(tx, userId);
-      // Riwayat untuk Super Admin, tanpa nama/nomor: pemilik akun sendiri yang meminta datanya dihapus.
+      // Riwayat untuk admin, tanpa nama/nomor: pemilik akun sendiri yang meminta datanya dihapus.
       await tx.query(
         `INSERT INTO account_status_history (user_id, full_name, role_code, action, from_status, to_status, reason)
          SELECT u.id, $2, r.code, 'HAPUS_SENDIRI', u.account_status, 'DIHAPUS', 'Dihapus sendiri oleh pemilik akun lewat aplikasi'
@@ -78,7 +78,7 @@ export class AccountDeletionService {
     await this.assertNoActiveService(this.dataSource.manager, userId, { subjek: 'Akun ini', tindakan });
   }
 
-  /** Penghapusan akun oleh Super Admin: sama dengan hapus akun sendiri (dianonimkan), tanpa kata sandi. */
+  /** Penghapusan akun oleh admin: sama dengan hapus akun sendiri (dianonimkan), tanpa kata sandi. */
   async deleteByAdmin(userId: number): Promise<void> {
     await this.dataSource.transaction(async (tx) => {
       const rows: { phone_number: string; deleted_at: Date | null; role_code: string }[] = await tx.query(

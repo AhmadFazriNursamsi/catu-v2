@@ -13,8 +13,6 @@
                         window.location.hostname.endsWith('.local');
     const defaultApiBase = isLocalHost ? `http://${window.location.hostname}:3005` : window.location.origin;
     const API_BASE = (configuredApiBase || defaultApiBase).replace(/\/+$/, '');
-    const configuredApkDownloadUrl = window.CATU_RUNTIME_CONFIG?.apkDownloadUrl?.trim();
-    const APK_DOWNLOAD_URL = (configuredApkDownloadUrl || '').replace(/\/+$/, '');
     let rawStoredUser = null;
     try {
       rawStoredUser = JSON.parse(localStorage.getItem(lsKey('catu_admin_user')) || 'null');

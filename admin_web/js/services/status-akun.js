@@ -62,9 +62,8 @@ async function terapkanStatusAktif(u, pilihan) {
   return data.message;
 }
 
-// ── Hapus Akun (Super Admin) ──
+// ── Hapus Akun (Admin & Super Admin; akun admin tidak bisa dihapus) ──
 function bolehHapusAkun(u) {
-  if (typeof isSuperAdminUser !== 'function' || !isSuperAdminUser()) return false;
   const role = (u.role_code || u.roleCode || '').toUpperCase();
   if (role === 'ADMIN' || role === 'SUPERADMIN') return false;
   return String(u.id) !== String(state.currentUser?.id);

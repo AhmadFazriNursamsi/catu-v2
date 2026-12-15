@@ -382,11 +382,11 @@ export class AuthController {
     return await this.akunAdmin.setAktif(userId, body.aktif, body.alasan, { sub: user.sub, roleCode: user.roleCode, ip, userAgent });
   }
 
-  @Roles('SUPERADMIN')
+  @Roles(...ADMIN_ROLES)
   @Post('admin/users/:userId/hapus')
   @HttpCode(200)
   @ApiBearerAuth('JWT-auth')
-  @ApiOperation({ summary: 'Hapus akun (Super Admin): dianonimkan, dicatat di riwayat akun' })
+  @ApiOperation({ summary: 'Hapus akun oleh admin (bukan akun admin): dianonimkan, dicatat di riwayat akun' })
   async hapusAkun(
     @CurrentUser() user: AuthUser,
     @Param('userId', ParseIntPipe) userId: number,
@@ -397,7 +397,7 @@ export class AuthController {
     return await this.akunAdmin.hapus(userId, body?.alasan, { sub: user.sub, roleCode: user.roleCode, ip, userAgent });
   }
 
-  @Roles('SUPERADMIN')
+  @Roles(...ADMIN_ROLES)
   @Get('admin/riwayat-akun')
   @ApiBearerAuth('JWT-auth')
   @ApiOperation({ summary: 'Riwayat status akun: nonaktif, aktif kembali, perubahan status, hapus' })
@@ -415,7 +415,7 @@ export class AuthController {
     return await this.authService.akhiriJabatan(userIdParam, user.sub);
   }
 
-  @Roles('SUPERADMIN')
+  @Roles(...ADMIN_ROLES)
   @Get('admin/pengurus/riwayat-jabatan')
   @ApiBearerAuth('JWT-auth')
   @ApiOperation({ summary: 'Riwayat jabatan Pengurus Lingkungan / Koordinator' })
@@ -430,7 +430,7 @@ export class AuthController {
     return await this.authService.getRiwayatJabatanPengurus({ roleCode: role, userId: num(userId), lingkunganId: num(lingkunganId), keuskupanId: num(keuskupanId) });
   }
 
-  @Roles('SUPERADMIN')
+  @Roles(...ADMIN_ROLES)
   @Get('admin/romo/riwayat-ketua')
   @ApiBearerAuth('JWT-auth')
   @ApiOperation({ summary: 'Riwayat Romo yang pernah menjabat Ketua Romo Paroki / Ordo' })
