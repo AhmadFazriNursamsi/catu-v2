@@ -11,6 +11,7 @@ import {
   Query,
   HttpCode,
   BadRequestException,
+  ForbiddenException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { Throttle } from '@nestjs/throttler';
@@ -50,6 +51,8 @@ import { AdminOrderStatusDto } from './admin-order-status.dto';
 import { OrderGuardsService } from '../order-rules/order-guards.service';
 import { AuthService } from './auth.service';
 import { AkunAdminService } from './akun-admin.service';
+import { adminTargetError, stripAdminOnlyFields } from './profile-authority';
+import { isKetuaRomoPosition } from './ketua-romo-guard';
 import { PasswordService } from './password.service';
 import { LOGIN_LINK_VIA } from '../login-link/login-link.service';
 
@@ -90,6 +93,23 @@ export class AuthController {
     const current = await this.approvalPolicy.load(targetId);
     if (!current || current.status === status || current.status === 'APPROVED') return;
     await this.approvalPolicy.authorize(user.sub, targetId, status === 'APPROVED' ? 'APPROVE' : 'REJECT');
+  }
+
+  /** Siapa boleh mengubah apa: non-admin tidak dapat mengubah peran/jabatan; Admin biasa tidak dapat menyentuh akun admin lain. */
+  private async guardAuthority(user: AuthUser, targetId: number, dto: any): Promise<void> {
+    if (this.access.isAdmin(user)) {
+      const target = await this.approvalPolicy.load(targetId);
+      const error = adminTargetError(user, target && { id: targetId, roleCode: target.roleCode }, dto?.roleCode ?? dto?.role_code);
+      if (error) throw new ForbiddenException(error);
+      return;
+    }
+    stripAdminOnlyFields(dto);
+    const ordoId = dto?.ordoId ?? dto?.ordo_id;
+    if (ordoId === undefined || ordoId === null) return;
+    const self = await this.approvalPolicy.load(targetId);
+    if (self && isKetuaRomoPosition(self.romoPosition) && Number(self.ordoId) !== Number(ordoId)) {
+      throw new ForbiddenException('Perpindahan ordo untuk Ketua Romo dilakukan oleh Admin.');
+    }
   }
 
   @Public()
@@ -273,6 +293,7 @@ export class AuthController {
     @Body() dto: UpdateProfileDto,
   ) {
     this.access.assertSelf(user, userIdParam);
+    await this.guardAuthority(user, Number(userIdParam), dto);
     await this.guardStatusChange(user, Number(userIdParam), dto);
     await this.assertRoleChange(userIdParam, (dto as any).roleCode ?? (dto as any).role_code);
     const move = this.access.isAdmin(user) ? null : await this.regionTransfer.extract(Number(userIdParam), dto as any); // Admin: wilayah langsung berlaku
@@ -290,6 +311,7 @@ export class AuthController {
   async resubmitRegistration(@CurrentUser() user: AuthUser, @Body() dto: UpdateProfileDto) {
     const userId = Number(user.sub);
     await this.regionTransfer.assertRejected(userId);
+    await this.guardAuthority(user, userId, dto);
     await this.guardStatusChange(user, userId, dto);
     await this.assertRoleChange(String(userId), (dto as any).roleCode ?? (dto as any).role_code);
     await this.authService.updateProfile(String(userId), dto, user.sub);
@@ -326,6 +348,7 @@ export class AuthController {
     @Param('userId') userIdParam: string,
     @Body() body: { status: string; isJabatanActive?: boolean },
   ) {
+    await this.guardAuthority(user, Number(userIdParam), {});
     await this.guardStatusChange(user, Number(userIdParam), { accountStatus: body.status });
     return await this.authService.updateAdminUserStatus(userIdParam, body, user.sub);
   }
@@ -339,6 +362,7 @@ export class AuthController {
     @Param('userId') userIdParam: string,
     @Body() body: { roleCode: string },
   ) {
+    await this.guardAuthority(user, Number(userIdParam), { roleCode: body.roleCode });
     await this.assertRoleChange(userIdParam, body.roleCode);
     return await this.authService.updateAdminUserRole(userIdParam, body, user.roleCode, user.sub);
   }
