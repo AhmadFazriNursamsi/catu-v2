@@ -35,7 +35,7 @@ function setSyncBanner(message, tone, action) {
 // Admin sedang bekerja: jangan dimuat ulang paksa (isian form bisa hilang).
 function isAdminBusy() {
   if (state.activeEditUser || state.activeMasterModal || state.actionConfirmModal || state.deleteConfirmModal ||
-      state.activeUserProfile || state.activeOrderDetail || state.activeChatOrder || state.activeLogDetailModal) return true;
+      state.activeUserProfile || state.activeOrderDetail || state.activeChatOrder || state.activeLogDetailModal || state.activeRiwayat) return true;
   const a = document.activeElement;
   return !!(a && ['INPUT', 'TEXTAREA', 'SELECT'].includes(a.tagName) && a.value);
 }

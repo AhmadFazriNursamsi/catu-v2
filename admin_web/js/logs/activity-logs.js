@@ -217,6 +217,24 @@ function closeActivityLogDetailModal() {
   renderApp();
 }
 
+const LOG_META_LABEL = {
+  nama: 'Nama', peran: 'Peran', wilayah: 'Wilayah', jabatan: 'Jabatan', nomorWa: 'Nomor WhatsApp', terdaftar: 'Terdaftar sejak',
+  dariStatus: 'Status sebelumnya', keStatus: 'Status sekarang', alasan: 'Alasan', jumlahPermintaan: 'Pelayanan diminta', jumlahDilayani: 'Pelayanan dilayani',
+};
+
+// Metadata yang dikenal ditampilkan sebagai daftar berlabel; selain itu tetap JSON apa adanya.
+function renderLogMetadata(raw, json) {
+  let m = null;
+  try { m = typeof raw === 'string' ? JSON.parse(raw) : raw; } catch (_) { /* bukan JSON */ }
+  const keys = m && typeof m === 'object' && !Array.isArray(m) ? Object.keys(m) : [];
+  if (!keys.length || !keys.every(k => LOG_META_LABEL[k])) {
+    return `<pre class="mt-1 p-3 rounded-xl bg-slate-900 text-emerald-400 font-mono text-[11px] overflow-x-auto custom-scrollbar">${escapeHtml(json)}</pre>`;
+  }
+  const isi = (k, v) => (v === null || v === undefined || v === '' ? '-' : k === 'terdaftar' ? formatTanggalRiwayat(v) : k === 'peran' ? riwayatPeran(v) : k.endsWith('Status') ? riwayatStatusLabel(v) : String(v));
+  return `<dl class="mt-1 rounded-xl border border-slate-200 divide-y divide-slate-100">${keys.map(k => `
+    <div class="flex justify-between gap-4 px-3 py-2"><dt class="text-slate-500">${escapeHtml(LOG_META_LABEL[k])}</dt><dd class="font-bold text-slate-800 text-right break-words min-w-0">${escapeHtml(isi(k, m[k]))}</dd></div>`).join('')}</dl>`;
+}
+
 function renderActivityLogDetailModal() {
   const log = state.activeLogDetailModal;
   if (!log) return '';
@@ -256,8 +274,8 @@ function renderActivityLogDetailModal() {
             <div class="mt-0.5 text-slate-600 font-mono text-[10px] break-all bg-slate-50 p-2 rounded-lg border border-slate-100">${escapeHtml(log.userAgent || log.user_agent || '-')}</div>
           </div>
           <div>
-            <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Metadata (JSON Payload)</span>
-            <pre class="mt-1 p-3 rounded-xl bg-slate-900 text-emerald-400 font-mono text-[11px] overflow-x-auto custom-scrollbar">${escapeHtml(formattedMetadata)}</pre>
+            <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Rincian</span>
+            ${renderLogMetadata(log.metadata, formattedMetadata)}
           </div>
         </div>
         <div class="p-3 bg-slate-50 border-t border-slate-100 text-right">

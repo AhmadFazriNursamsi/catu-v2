@@ -8,7 +8,7 @@ const order={id:1,status:'CONFIRMED',order_number:X,category_name:X,pemohon_name
 const user=new Proxy({id:1,role_code:'UMAT',account_status:'APPROVED'},{get:(t,k)=>k in t?t[k]:(typeof k==='string'?(/_id$|year/.test(k)?1:X):undefined)});
 for(const f of ['config.js','services/html-escape.js','services/approval-helpers.js','services/ketua-romo.js','services/akhiri-jabatan.js','services/status-akun.js']) { try{load(__dirname+'/../js/'+f)}catch(e){console.log('load',f,e.message)} }
 const names=[];
-for(const f of ['views/orders.js','views/umat.js','views/romo.js','views/romo-riwayat-ketua.js','views/kepengurusan/riwayat-jabatan.js','modals/jabatan-dates.js','views/kepengurusan/pengurus.js','views/kepengurusan/koordinator.js','modals/role-rules.js','views/approvals.js','views/master-table.js','modals/user-profile-modal.js','modals/user-edit-modal.js','logs/activity-logs.js','views/master-columns.js','views/master.js','modals/master-modal.js','modals/combobox.js','modals/master-delete-modal.js','views/layout.js','views/overview.js']){try{load(__dirname+'/../js/'+f)}catch(e){console.log('load',f,e.message)}}
+for(const f of ['views/orders.js','views/umat.js','views/romo.js','views/romo-riwayat-ketua.js','views/kepengurusan/riwayat-jabatan.js','views/all-users.js','views/riwayat.js','modals/jabatan-dates.js','views/kepengurusan/pengurus.js','views/kepengurusan/koordinator.js','modals/role-rules.js','views/approvals.js','views/master-table.js','modals/user-profile-modal.js','modals/user-edit-modal.js','logs/activity-logs.js','views/master-columns.js','views/master.js','modals/master-modal.js','modals/combobox.js','modals/master-delete-modal.js','views/layout.js','views/overview.js']){try{load(__dirname+'/../js/'+f)}catch(e){console.log('load',f,e.message)}}
 const S=vm.runInContext('state',ctx);
 Object.assign(S,{orders:[order],activeOrderDetail:order,orderSearch:X,orderStatusFilter:'ALL',orderCategoryFilter:'ALL',users:[user],umatSearch:X,romoParokiSearch:X,romoOrdoSearch:X,pengurusSearch:X,koordinatorSearch:X,umatPendatangSearch:X,approvalsSearch:X,paroki:[{id:1,name:X}],currentUser:user});
 const out=[];
@@ -19,6 +19,14 @@ for(const fn of ['renderUmatTable','renderRomoParokiTable','renderRomoOrdoTable'
 const log={id:X,userName:X,description:X,ipAddress:X,userAgent:X,targetEntity:X,action:X,metadata:{a:X},createdAt:'2030-01-01T00:00:00Z'};
 Object.assign(S,{activeUserProfile:user,editingUser:user,editUser:user,activityLogs:[log],activityLogsData:[log],logs:[log],activeActivityLog:log,activityLogDetail:log,selectedActivityLog:log,masterModalError:X,editFormError:X,loginError:X,masterDelete:{name:X,errorMessage:X,id:1},deleteConfirm:{name:X,errorMessage:X,id:1,sub:'paroki'},activeDelete:{name:X,errorMessage:X,id:1,sub:'paroki'}});
 for(const [fn,args] of [['renderUserProfileModal',[]],['renderEditUserModal',[]],['renderActivityLogsTable',[]],['renderActivityLogDetailModal',[]],['renderDeleteConfirmModal',[]],['renderMasterModalFields',['paroki',user]],['renderMasterModalFields',['ordo',user]],['renderMasterModalFields',['kategori',user]],['renderMasterTableRow',['paroki',user,0]],['renderMasterTableRow',['keuskupan',user,0]],['renderMasterTableRow',['lingkungan',user,0]],['renderMasterTableRow',['ordo',user,0]],['renderCustomCombobox',[{name:'n',id:'i',options:[{id:X,name:X,subtext:X,code:X}],selectedValue:X,placeholder:X,onSelectCallback:'f'}]]]){ if(vm.runInContext('typeof '+fn,ctx)==='function'){try{out.push([fn,call(fn,...args)])}catch(e){console.log('ERR',fn,e.message.slice(0,90))}}}
+S.currentUser={role_code:'SUPERADMIN'};
+S.riwayatRows=vm.runInContext('gabungRiwayat',ctx)(
+  [{id:1,action:'HAPUS',full_name:X,role_code:X,wilayah:X,reason:X,actor_name:X,from_status:X,to_status:X,user_id:1,created_at:'2030-01-01T00:00:00Z',detail:{nomorWa:X,jabatan:X,jumlahPermintaan:X}}],
+  [{id:1,role_code:'ROMO_PAROKI',full_name:X,paroki_name:X,ended_reason:X,ended_by_name:X,ended_at:'2030-01-01T00:00:00Z'}],
+  [{id:1,role_code:'KOORDINATOR',full_name:X,jabatan:X,keuskupan_name:X,ended_reason:X,ended_at:'2030-01-01T00:00:00Z',jabatan_start_date:X}]);
+out.push(['renderRiwayatTab',call('renderRiwayatTab')]);
+for(const r of S.riwayatRows){S.activeRiwayat=r;out.push(['renderRiwayatDetailModal '+r.aksi,call('renderRiwayatDetailModal')])}
+out.push(['renderLogMetadata',call('renderLogMetadata',{nama:X,peran:X,keStatus:X,alasan:X},X)]);
 let bad=0;
 for(const [fn,h] of out){const m=h.match(/<img src=x onerror/g);if(m){bad++;console.log(fn,"RAW",m.length)}}
 console.log(out.length+' tampilan dirender, '+bad+' mengandung HTML mentah');process.exit(bad||out.length<20||process.exitCode?1:0)

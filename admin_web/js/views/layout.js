@@ -170,6 +170,7 @@
                   ${(isOpen || isMobileOpen) ? `<p class="px-3 text-[10px] font-extrabold uppercase tracking-wider text-slate-500 mb-1.5">Sistem & Aplikasi</p>` : `<div class="h-px bg-slate-800 my-1 mx-2"></div>`}
                   <div class="space-y-1">
                     ${renderNavItem('all_users', 'user-check', 'Semua User Aktif', (state.users || []).filter(u => typeof isActiveAccount === 'function' && isActiveAccount(u)).length, 'bg-slate-600')}
+                    ${renderNavItem('riwayat', 'history', 'Riwayat Perubahan')}
                     ${renderNavItem('activity_logs', 'scroll-text', 'Log Aktivitas')}
                     ${renderNavItem('settings', 'download', 'Download Apps')}
                     ${renderNavItem('backups', 'database-backup', 'Cadangan Data')}
@@ -208,6 +209,7 @@
         ${state.activeMasterModal ? renderMasterModal() : ''}
         ${state.deleteConfirmModal ? renderDeleteConfirmModal() : ''}
         ${state.actionConfirmModal ? renderActionConfirmModal() : ''}
+        ${state.activeRiwayat ? renderRiwayatDetailModal() : ''}
         ${state.activeLogDetailModal && typeof renderActivityLogDetailModal === 'function' ? renderActivityLogDetailModal() : ''}
         ${AGENTATION_ENABLED && state.agentation.pendingPin ? renderAgentationPendingDialog() : ''}
         ${renderToastsContainer()}
@@ -261,6 +263,7 @@
       if (tab === 'master') return 'Master Data';
       if (tab === 'activity_logs') return 'Log Aktivitas & Audit Trail';
       if (tab === 'all_users') return 'Semua User Aktif';
+      if (tab === 'riwayat') return 'Riwayat Perubahan';
       if (tab === 'chat') return 'Monitoring Komunikasi Chat';
       if (tab === 'settings') return 'Download Apps';
       if (tab === 'backups') return 'Cadangan Data';
@@ -268,7 +271,7 @@
     }
 
     function setTab(tab) {
-      if (['activity_logs', 'settings', 'all_users', 'backups'].includes(tab) && (typeof isSuperAdminUser === 'function' && !isSuperAdminUser())) {
+      if (['activity_logs', 'riwayat', 'settings', 'all_users', 'backups'].includes(tab) && (typeof isSuperAdminUser === 'function' && !isSuperAdminUser())) {
         if (typeof showToast === 'function') showToast('warning', 'Akses terbatas: Menu ini hanya dapat diakses oleh Super Admin.');
         state.currentTab = 'overview';
         state.isMobileMenuOpen = false;
@@ -283,6 +286,7 @@
       if (tab === 'activity_logs') {
         loadActivityLogs(1);
       }
+      if (tab === 'riwayat') loadRiwayatPerubahan();
       if (typeof syncBackupPath === 'function') syncBackupPath(tab);
       if (tab === 'backups') return loadBackupStatus();
       renderApp();
