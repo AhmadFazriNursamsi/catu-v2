@@ -46,6 +46,7 @@
     // ══════════════════════════════════════════════════════════════════════════
 
     function renderActiveTab() {
+      if (!isTabDataReady(state.currentTab)) return renderTabLoading();
       if (state.currentTab === 'overview') return renderOverviewTab();
       if (state.currentTab === 'orders') return renderOrdersTab();
       if (state.currentTab === 'umat') return renderUmatTab();

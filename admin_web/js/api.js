@@ -6,8 +6,10 @@
     let dashboardLoadedOnce = false;
     let dashboardLoadSeq = 0;
 
-    async function fetchJsonOrThrow(url) {
-      const res = await fetch(url, { cache: 'no-store' });
+    // mode 'no-cache': browser bertanya dulu ke server; bila tidak berubah jawabannya kosong (304), tidak diunduh ulang.
+    // Data pribadi (pengguna, pelayanan) memakai 'no-store' agar tidak tersimpan di komputer admin.
+    async function fetchJsonOrThrow(url, cache = 'no-store') {
+      const res = await fetch(url, { cache });
       if (!res.ok) {
         const err = new Error(`HTTP ${res.status}`);
         err.status = res.status;
@@ -17,18 +19,51 @@
     }
 
     const DASHBOARD_SOURCES = [
-      ['analytics', '/auth/admin/analytics', d => d],
-      ['orders', '/orders', d => (Array.isArray(d) ? d : (d.orders || []))],
-      ['users', '/auth/admin/users', d => d.users || (Array.isArray(d) ? d : [])],
-      ['provinsi', '/auth/provinsi', d => d],
-      ['kabupatenKota', '/auth/kabupaten-kota', d => d],
-      ['keuskupan', '/master/keuskupan', d => d],
-      ['paroki', '/master/paroki', d => d],
-      ['ordo', '/master/ordo', d => d],
-      ['serviceCategories', '/master/service-categories', d => d],
-      ['roles', '/master/roles', d => d],
-      ['positions', '/master/positions', d => d],
+      ['analytics', '/auth/admin/analytics', d => d, 'no-store'],
+      ['orders', '/orders', d => (Array.isArray(d) ? d : (d.orders || [])), 'no-store'],
+      ['users', '/auth/admin/users', d => d.users || (Array.isArray(d) ? d : []), 'no-store'],
+      ['provinsi', '/auth/provinsi', d => d, 'no-cache'],
+      ['kabupatenKota', '/auth/kabupaten-kota', d => d, 'no-cache'],
+      ['keuskupan', '/master/keuskupan', d => d, 'no-cache'],
+      ['paroki', '/master/paroki', d => d, 'no-cache'],
+      ['ordo', '/master/ordo', d => d, 'no-cache'],
+      ['serviceCategories', '/master/service-categories', d => d, 'no-cache'],
+      ['roles', '/master/roles', d => d, 'no-cache'],
+      ['positions', '/master/positions', d => d, 'no-cache'],
     ];
+
+    // Data yang wajib ada sebelum sebuah tab ditampilkan; selama belum ada, tampil kerangka "memuat", bukan tabel kosong.
+    const TAB_DATA = {
+      overview: ['analytics', 'users', 'orders'], orders: ['orders'], umat: ['users'], umat_pendatang: ['users'], pengurus: ['users'],
+      koordinator: ['users'], romo_paroki: ['users'], romo_ordo: ['users'], approvals: ['users'], all_users: ['users'],
+    };
+    const dashboardLoadedKeys = new Set();
+
+    function isTabDataReady(tab) {
+      return (TAB_DATA[tab] || []).every(key => dashboardLoadedKeys.has(key));
+    }
+
+    function renderTabLoading() {
+      const bar = w => `<div class="h-4 rounded-lg bg-slate-200 ${w}"></div>`;
+      return `
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-5 animate-pulse" role="status" aria-label="Memuat data">
+          ${bar('w-1/3')}
+          ${Array.from({ length: 7 }, () => `<div class="flex items-center gap-6">${bar('w-1/4')}${bar('w-1/5')}${bar('w-1/3')}${bar('w-1/12')}</div>`).join('')}
+        </div>`;
+    }
+
+    // Gambar ulang tanpa menghapus isian form yang sedang diketik admin.
+    function renderKeepingForm() {
+      if (state.activeMasterModal) return; // data sudah di state; tampil saat jendela ditutup
+      if (state.activeEditUser && document.getElementById('editFullName')) syncEditFormToState();
+      renderApp();
+    }
+
+    let dashboardRenderTimer = null;
+    function scheduleDashboardRender() {
+      if (dashboardRenderTimer) return;
+      dashboardRenderTimer = setTimeout(() => { dashboardRenderTimer = null; renderKeepingForm(); }, 60);
+    }
 
     async function loadDashboardData() {
       if (dashboardRetryTimer) { clearTimeout(dashboardRetryTimer); dashboardRetryTimer = null; }
@@ -36,17 +71,20 @@
       const seq = ++dashboardLoadSeq;
       if (!dashboardLoadedOnce && typeof setSyncBanner === 'function') setSyncBanner('Memuat data…', 'info');
 
-      const results = await Promise.allSettled(DASHBOARD_SOURCES.map(([, path]) => fetchJsonOrThrow(`${API_BASE}${path}`)));
+      // Tiap data langsung dipakai begitu tiba, tidak menunggu yang paling lambat.
+      const results = await Promise.allSettled(DASHBOARD_SOURCES.map(async ([key, path, pick, cache]) => {
+        const data = pick(await fetchJsonOrThrow(`${API_BASE}${path}`, cache));
+        if (seq !== dashboardLoadSeq || !state.token) return;
+        state[key] = data;
+        const baru = !dashboardLoadedKeys.has(key);
+        dashboardLoadedKeys.add(key);
+        if (baru) scheduleDashboardRender();
+      }));
       if (seq !== dashboardLoadSeq) return; // ada pemuatan yang lebih baru
+      if (dashboardRenderTimer) { clearTimeout(dashboardRenderTimer); dashboardRenderTimer = null; }
       if (!state.token) { if (typeof setSyncBanner === 'function') setSyncBanner(''); return; } // sesi berakhir / keluar
 
-      let failed = 0;
-      results.forEach((r, i) => {
-        const [key, , pick] = DASHBOARD_SOURCES[i];
-        if (r.status === 'fulfilled') state[key] = pick(r.value);
-        else failed++;
-      });
-
+      const failed = results.filter(r => r.status === 'rejected').length;
       if (failed === 0) {
         dashboardLoadedOnce = true;
         dashboardRetryCount = 0;
@@ -62,12 +100,9 @@
         dashboardRetryTimer = setTimeout(loadDashboardData, delay);
       }
 
-      try {
-        await loadMasterData(state.masterSubTab || 'paroki');
-      } catch (err) {
-        console.error('Error loading master data:', err);
-      }
-      renderApp();
+      // Daftar Master Data hanya dimuat bila tabnya sedang dibuka (setTab memuatnya sendiri saat dibuka).
+      if (state.currentTab === 'master' && !state.activeMasterModal) await loadMasterData(state.masterSubTab || 'paroki');
+      renderKeepingForm();
     }
 
     // ── Master Data API Handlers ──

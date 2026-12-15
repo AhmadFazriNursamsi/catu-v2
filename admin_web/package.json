@@ -7,10 +7,12 @@
     "build:css": "tailwindcss -c tailwind.config.cjs -i css/tailwind.src.css -o css/tailwind.css --minify",
     "predev": "npm run build:css",
     "dev": "vite --host 0.0.0.0 --port 8000",
-    "start": "vite --mode production --host 0.0.0.0 --port 80",
-    "test:xss": "node test/xss-render.check.cjs"
+    "test:xss": "node test/xss-render.check.cjs",
+    "build": "npm run build:css && node build.mjs",
+    "test:build": "node test/build.check.mjs"
   },
   "dependencies": {
+    "esbuild": "0.25.12",
     "tailwindcss": "3.4.19",
     "vite": "6.4.6"
   }

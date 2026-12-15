@@ -9,6 +9,18 @@ import { orderStatusFromItemsSql } from '../order-rules/order-status-derive';
 import { ExternalRomoWaService } from './external-romo-wa.service';
 import { OrderEventsService } from '../order-events/order-events.service';
 import { isLintasParoki } from '../order-rules/lintas-paroki';
+/** Kelompokkan baris hasil query per pelayanan; urutan baris dipertahankan. */
+function groupByKey(rows: Array<{ key: unknown; value: any }>): Map<string, any[]> {
+  const map = new Map<string, any[]>();
+  for (const { key, value } of rows) {
+    const k = String(key);
+    const list = map.get(k);
+    if (list) list.push(value);
+    else map.set(k, [value]);
+  }
+  return map;
+}
+
 /** Jabatan Romo masih aktif: tidak dinonaktifkan dan masa jabatannya belum lewat (sama dengan lencana "Tidak Aktif" di web admin). */
 const ROMO_JABATAN_AKTIF = `p.is_jabatan_active IS NOT FALSE
         AND COALESCE(p.jabatan_end_year, NULLIF(substring(p.jabatan_end_date from '(\\d{4})'), '')::int, 9999) >= EXTRACT(YEAR FROM CURRENT_DATE)::int`;
@@ -437,9 +449,13 @@ export class OrdersService {
       queryParams,
     );
 
-    for (const order of orders) {
-      const items = await this.dataSource.query(
-        `SELECT id, item_name as "itemName", scheduled_date as "scheduledDate",
+    if (orders.length === 0) return orders;
+
+    // Rincian semua pelayanan diambil sekaligus (3 query total), bukan 3 query per pelayanan satu per satu.
+    const orderIds = orders.map((o) => Number(o.id));
+    const [allItems, allReschedules, allHandovers] = await Promise.all([
+      this.dataSource.query(
+        `SELECT id, order_id as "_orderId", item_name as "itemName", scheduled_date as "scheduledDate",
                 scheduled_time_start as "scheduledTimeStart", scheduled_time_end as "scheduledTimeEnd",
                 location_name as "locationName", COALESCE(status, 'PENDING') as status, accepted_romo_id as "acceptedRomoId", rating, review_notes as "reviewNotes", reviewed_at as "reviewedAt",
                 COALESCE((SELECT full_name FROM user_profiles WHERE user_id = accepted_romo_id), external_romo_name) as "acceptedRomoName",
@@ -457,10 +473,44 @@ export class OrdersService {
                 external_romo_name as "externalRomoName",
                 handover_reason as "handoverReason"
          FROM order_items
-         WHERE order_id = $1
+         WHERE order_id = ANY($1)
          ORDER BY id ASC`,
-        [order.id],
-      );
+        [orderIds],
+      ),
+      this.dataSource.query(
+        `SELECT r.id, r.order_id as "orderId", r.item_id as "itemId",
+                r.proposed_by as "proposedBy", p_prop.full_name as "proposerName",
+                r.previous_date as "previousDate", r.previous_time_start as "previousTimeStart", r.previous_time_end as "previousTimeEnd",
+                r.proposed_date as "proposedDate", r.proposed_time_start as "proposedTimeStart", r.proposed_time_end as "proposedTimeEnd",
+                r.reason, r.status,
+                r.responded_by as "respondedBy", p_resp.full_name as "responderName",
+                r.responded_at as "respondedAt", r.created_at as "createdAt"
+         FROM order_reschedules r
+         LEFT JOIN user_profiles p_prop ON r.proposed_by = p_prop.user_id
+         LEFT JOIN user_profiles p_resp ON r.responded_by = p_resp.user_id
+         WHERE r.order_id = ANY($1)
+         ORDER BY r.id DESC`,
+        [orderIds],
+      ),
+      this.dataSource.query(
+        `SELECT h.id, h.order_id as "orderId", h.item_id as "itemId",
+                h.previous_romo_id as "previousRomoId", p_prev.full_name as "previousRomoName",
+                h.new_romo_id as "newRomoId", p_new.full_name as "newRomoName",
+                h.handover_type as "handoverType", h.reason, h.status, h.created_at as "createdAt", h.external_romo_name as "externalRomoName"
+         FROM order_romo_handovers h
+         LEFT JOIN user_profiles p_prev ON h.previous_romo_id = p_prev.user_id
+         LEFT JOIN user_profiles p_new ON h.new_romo_id = p_new.user_id
+         WHERE h.order_id = ANY($1)
+         ORDER BY h.id DESC`,
+        [orderIds],
+      ),
+    ]);
+    const itemsByOrder = groupByKey(allItems.map(({ _orderId, ...item }: any) => ({ key: _orderId, value: item })));
+    const reschedulesByOrder = groupByKey(allReschedules.map((r: any) => ({ key: r.orderId, value: r })));
+    const handoversByOrder = groupByKey(allHandovers.map((h: any) => ({ key: h.orderId, value: h })));
+
+    for (const order of orders) {
+      const items = itemsByOrder.get(String(order.id)) ?? [];
       if (requestingRomo) {
         const inJurisdiction = (requestingRomo.role_code === 'ROMO_ORDO' && requestingRomo.kabupaten_kota_id)
           ? Number(order.kabupaten_kota_id) === Number(requestingRomo.kabupaten_kota_id)
@@ -473,37 +523,8 @@ export class OrdersService {
       } else {
         order.items = items;
       }
-
-      const reschedules = await this.dataSource.query(
-        `SELECT r.id, r.order_id as "orderId", r.item_id as "itemId",
-                r.proposed_by as "proposedBy", p_prop.full_name as "proposerName",
-                r.previous_date as "previousDate", r.previous_time_start as "previousTimeStart", r.previous_time_end as "previousTimeEnd",
-                r.proposed_date as "proposedDate", r.proposed_time_start as "proposedTimeStart", r.proposed_time_end as "proposedTimeEnd",
-                r.reason, r.status,
-                r.responded_by as "respondedBy", p_resp.full_name as "responderName",
-                r.responded_at as "respondedAt", r.created_at as "createdAt"
-         FROM order_reschedules r
-         LEFT JOIN user_profiles p_prop ON r.proposed_by = p_prop.user_id
-         LEFT JOIN user_profiles p_resp ON r.responded_by = p_resp.user_id
-         WHERE r.order_id = $1
-         ORDER BY r.id DESC`,
-        [order.id],
-      );
-      order.rescheduleHistory = reschedules;
-
-      const handovers = await this.dataSource.query(
-        `SELECT h.id, h.order_id as "orderId", h.item_id as "itemId",
-                h.previous_romo_id as "previousRomoId", p_prev.full_name as "previousRomoName",
-                h.new_romo_id as "newRomoId", p_new.full_name as "newRomoName",
-                h.handover_type as "handoverType", h.reason, h.status, h.created_at as "createdAt", h.external_romo_name as "externalRomoName"
-         FROM order_romo_handovers h
-         LEFT JOIN user_profiles p_prev ON h.previous_romo_id = p_prev.user_id
-         LEFT JOIN user_profiles p_new ON h.new_romo_id = p_new.user_id
-         WHERE h.order_id = $1
-         ORDER BY h.id DESC`,
-        [order.id],
-      );
-      order.handoverHistory = handovers;
+      order.rescheduleHistory = reschedulesByOrder.get(String(order.id)) ?? [];
+      order.handoverHistory = handoversByOrder.get(String(order.id)) ?? [];
     }
 
     return orders;

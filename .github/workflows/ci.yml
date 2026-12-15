@@ -90,5 +90,17 @@ jobs:
       # Semua tampilan dirender dengan payload HTML; satu pun yang lolos mentah menggagalkan build (XSS tersimpan).
       - name: Render tampilan dengan payload XSS
         run: node test/xss-render.check.cjs
+      - name: Build produksi & periksa bundel
+        run: npm ci --no-audit --no-fund && npm run build && npm run test:build
+      # Image sungguhan dinyalakan: konfigurasi nginx sah, halaman & bundel tersaji terkompresi lewat HTTP/1.0 (seperti gerbang).
+      - name: Uji image nginx
+        run: |
+          docker build -q -t catu-admin-web-ci .
+          docker run -d --name web -p 18080:80 -e PUBLIC_API_URL=https://example.test/api -e PUBLIC_APK_URL=https://example.test/apk catu-admin-web-ci
+          for i in $(seq 1 20); do curl -sf http://localhost:18080/build-version.txt && break; sleep 1; done
+          curl -sf http://localhost:18080/ | grep -q '"apiBaseUrl":"https://example.test/api"'
+          JS=$(curl -sf http://localhost:18080/ | grep -oE 'js/app\.[0-9a-f]+\.js')
+          curl -sf --http1.0 -H 'Accept-Encoding: gzip' -o /dev/null -D - "http://localhost:18080/$JS" | tee /dev/stderr | grep -qi 'content-encoding: gzip'
+          curl -sf http://localhost:18080/.well-known/assetlinks.json | grep -q com.devoutsys.catu
       - name: Dependency audit (production, high+)
         run: npm audit --omit=dev --audit-level=high

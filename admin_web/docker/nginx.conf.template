@@ -1,0 +1,69 @@
+# Penyaji web admin (menggantikan server pengembangan Vite di produksi). Nilai @...@ diisi docker/40-catu-web.sh.
+
+# Alamat asli (tanpa di-decode) untuk gerbang /dev: awalan dibuang, query dipertahankan.
+map $request_uri $catu_dev_api_uri { default /; ~^/dev/api(?<catu_a>/.*)$ $catu_a; }
+map $request_uri $catu_dev_web_uri { default /; ~^/dev(?<catu_w>/.*)$ $catu_w; }
+
+server {
+  listen 80;
+  server_name _;
+  root /usr/share/nginx/html;
+  server_tokens off;
+  absolute_redirect off;
+
+  # Gerbang di depan memakai HTTP/1.0 ke container ini; tanpa gzip_http_version 1.0 tidak ada yang terkompresi.
+  gzip on;
+  gzip_static on;
+  gzip_http_version 1.0;
+  gzip_proxied any;
+  gzip_vary on;
+  gzip_comp_level 6;
+  gzip_min_length 512;
+  gzip_types text/css text/javascript application/javascript application/json text/plain image/svg+xml;
+
+  # DNS Docker, agar nginx tetap hidup walau backend sedang dibuat ulang (alamatnya bisa berubah).
+  resolver 127.0.0.11 valid=10s ipv6=off;
+  client_max_body_size 0;
+  proxy_http_version 1.1;
+  proxy_set_header Connection "";
+  proxy_request_buffering off;
+  proxy_read_timeout 300s;
+  proxy_send_timeout 300s;
+
+  location ~ ^/(api|auth|master|orders|chat|activity-logs|news|test-runner|notifications|assignments|public)(/|$) {
+    set $catu_backend "@BACKEND@";
+    proxy_pass $catu_backend$request_uri;
+  }
+
+  location = /dev { return 302 /dev/; }
+  location ^~ /dev/api/ {
+    set $catu_dev_api "@DEV_API@";
+    if ($catu_dev_api = "") { return 404; }
+    proxy_pass $catu_dev_api$catu_dev_api_uri;
+  }
+  location ^~ /dev/ {
+    set $catu_dev_web "@DEV_WEB@";
+    if ($catu_dev_web = "") { return 404; }
+    proxy_pass $catu_dev_web$catu_dev_web_uri;
+  }
+
+  # Nama berkas memuat hash isinya: aman disimpan browser selamanya, versi baru = nama baru.
+  location ~ ^/(js|css)/app\.[0-9a-f]+\.(js|css)$ {
+    try_files $uri =404;
+    add_header Cache-Control "public, max-age=31536000, immutable";
+  }
+  location /js/ { return 404; }
+  location /css/ { return 404; }
+  location ^~ /assets/ {
+    try_files $uri =404;
+    add_header Cache-Control "public, max-age=604800";
+  }
+  location = /build-version.txt { add_header Cache-Control "no-store"; }
+  location ^~ /.well-known/ { try_files $uri =404; add_header Cache-Control "no-cache"; }
+
+  # Halaman (termasuk /catubackup): selalu tanya server, agar versi baru langsung terpakai.
+  location / {
+    try_files $uri /index.html;
+    add_header Cache-Control "no-cache";
+  }
+}

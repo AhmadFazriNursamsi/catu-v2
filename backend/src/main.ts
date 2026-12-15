@@ -5,6 +5,7 @@ import { AppModule } from './app.module';
 import { autoMigrateEnabled, runMigrations } from './database/migrate';
 
 import { json, urlencoded } from 'express';
+import compression from 'compression';
 import helmet from 'helmet';
 import { AllExceptionsFilter } from './all-exceptions.filter';
 import type { NestExpressApplication } from '@nestjs/platform-express';
@@ -24,6 +25,8 @@ async function bootstrap() {
 
   app.set('trust proxy', trustProxySetting());
   app.use(helmet({ contentSecurityPolicy: false, crossOriginEmbedderPolicy: false }));
+  // Jawaban JSON dikompresi (daftar pengguna/pelayanan menyusut berkali lipat); gerbang nginx tidak mengompresi.
+  app.use(compression());
   app.use(json({ limit: bodyLimit() }));
   app.use(urlencoded({ limit: bodyLimit(), extended: true }));
 
