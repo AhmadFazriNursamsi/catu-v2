@@ -4,7 +4,7 @@
         <section class="hero">
           <div class="hero-content">
             <div class="brand">
-              <img src="assets/logo-catu-light.png" alt="CATU — Cari & Bantu" />
+              <img src="assets/logo-catu-light.webp" alt="CATU — Cari & Bantu" />
             </div>
 
             <div class="hero-main">
@@ -51,7 +51,7 @@
       return `
         <div class="login-card">
           <div class="login-brand mb-5 text-center">
-            <img src="assets/logo-catu.png" alt="CATU" class="mx-auto h-[52px] w-auto object-contain" />
+            <img src="assets/logo-catu.webp" alt="CATU" class="mx-auto h-[52px] w-auto object-contain" />
           </div>
 
           <div class="text-center mb-6">
