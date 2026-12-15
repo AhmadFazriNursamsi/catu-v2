@@ -28,6 +28,7 @@ import { APPROVER_NAME_SQL } from "./approval-policy";
 import { assertSatuKetuaRomo } from "./ketua-romo-guard";
 import { isKetuaMenjabat, snapshotRomo, tutupJabatanKetua } from "./ketua-romo-history";
 import { assertSatuJabatanPengurus } from "./pengurus-jabatan-guard";
+import { catatRiwayatAkun } from "./akun-admin.service";
 import { jenisJabatan, setelahPerubahanJabatan, tutupJabatanPengurus } from "./pengurus-jabatan-history";
 
 @Injectable()
@@ -79,7 +80,7 @@ export class AuthService {
             AND (up.romo_position = 'KETUA_ROMO' OR UPPER(up.romo_position) LIKE '%KETUA%' OR UPPER(up.romo_position) LIKE '%KEPALA%')
             AND (up.is_jabatan_active IS NOT FALSE)
             AND (up.jabatan_end_year IS NULL OR up.jabatan_end_year >= EXTRACT(YEAR FROM CURRENT_DATE))
-          ORDER BY CASE WHEN au.account_status = 'APPROVED' THEN 1 ELSE 2 END
+          ORDER BY CASE WHEN au.account_status = 'APPROVED' AND au.is_active IS NOT FALSE THEN 1 ELSE 2 END
           LIMIT 1
         ) as kepala_romo_name
       FROM paroki p
@@ -117,7 +118,7 @@ export class AuthService {
               UPPER(up.pengurus_position) = 'KETUA'
               OR (UPPER(up.pengurus_position) LIKE '%KETUA%' AND UPPER(up.pengurus_position) NOT LIKE '%WAKIL%')
             )
-          ORDER BY CASE WHEN au.account_status = 'APPROVED' THEN 1 ELSE 2 END
+          ORDER BY CASE WHEN au.account_status = 'APPROVED' AND au.is_active IS NOT FALSE THEN 1 ELSE 2 END
           LIMIT 1
         ) as ketua_name,
         EXISTS(
@@ -139,7 +140,7 @@ export class AuthService {
               UPPER(up.pengurus_position) = 'WAKIL'
               OR UPPER(up.pengurus_position) LIKE '%WAKIL%'
             )
-          ORDER BY CASE WHEN au.account_status = 'APPROVED' THEN 1 ELSE 2 END
+          ORDER BY CASE WHEN au.account_status = 'APPROVED' AND au.is_active IS NOT FALSE THEN 1 ELSE 2 END
           LIMIT 1
         ) as wakil_name,
         EXISTS(
@@ -161,7 +162,7 @@ export class AuthService {
               UPPER(up.pengurus_position) = 'SEKRETARIS'
               OR UPPER(up.pengurus_position) LIKE '%SEKRETARIS%'
             )
-          ORDER BY CASE WHEN au.account_status = 'APPROVED' THEN 1 ELSE 2 END
+          ORDER BY CASE WHEN au.account_status = 'APPROVED' AND au.is_active IS NOT FALSE THEN 1 ELSE 2 END
           LIMIT 1
         ) as sekretaris_name,
         EXISTS(
@@ -183,7 +184,7 @@ export class AuthService {
               UPPER(up.pengurus_position) = 'BENDAHARA'
               OR UPPER(up.pengurus_position) LIKE '%BENDAHARA%'
             )
-          ORDER BY CASE WHEN au.account_status = 'APPROVED' THEN 1 ELSE 2 END
+          ORDER BY CASE WHEN au.account_status = 'APPROVED' AND au.is_active IS NOT FALSE THEN 1 ELSE 2 END
           LIMIT 1
         ) as bendahara_name
       FROM lingkungan l
@@ -229,7 +230,7 @@ export class AuthService {
             AND (up.romo_position = 'KETUA_ROMO' OR UPPER(up.romo_position) LIKE '%KETUA%' OR UPPER(up.romo_position) LIKE '%KEPALA%' OR UPPER(up.romo_position) LIKE '%SUPERIOR%')
             AND (up.is_jabatan_active IS NOT FALSE)
             AND (up.jabatan_end_year IS NULL OR up.jabatan_end_year >= EXTRACT(YEAR FROM CURRENT_DATE))
-          ORDER BY CASE WHEN au.account_status = 'APPROVED' THEN 1 ELSE 2 END
+          ORDER BY CASE WHEN au.account_status = 'APPROVED' AND au.is_active IS NOT FALSE THEN 1 ELSE 2 END
           LIMIT 1
         ) as ketua_name
       FROM ordo o
@@ -722,7 +723,7 @@ export class AuthService {
            JOIN roles r ON u.role_id = r.id
            WHERE p.lingkungan_id = $1
              AND (r.code = 'PENGURUS_LINGKUNGAN' OR p.pengurus_position IS NOT NULL)
-             AND u.account_status = 'APPROVED'
+             AND u.account_status = 'APPROVED' AND u.is_active IS NOT FALSE
            ORDER BY CASE WHEN LOWER(p.pengurus_position) LIKE '%ketua%' THEN 1 ELSE 2 END
            LIMIT 1`,
           [dto.lingkunganId],
@@ -740,7 +741,7 @@ export class AuthService {
            WHERE p.paroki_id = $1
              AND r.code = 'ROMO_PAROKI'
              AND (p.romo_position = 'KETUA_ROMO' OR UPPER(p.romo_position) LIKE '%KETUA%' OR UPPER(p.romo_position) LIKE '%KEPALA%')
-             AND u.account_status = 'APPROVED'
+             AND u.account_status = 'APPROVED' AND u.is_active IS NOT FALSE
            LIMIT 1`,
           [dto.parokiId],
         );
@@ -757,7 +758,7 @@ export class AuthService {
            WHERE (p.ordo_id = $1 OR p.user_id IN (SELECT rp.user_id FROM romo_profiles rp WHERE rp.ordo_id = $1))
              AND r.code = 'ROMO_ORDO'
              AND (p.romo_position = 'KETUA_ROMO' OR UPPER(p.romo_position) LIKE '%KETUA%' OR UPPER(p.romo_position) LIKE '%KEPALA%')
-             AND u.account_status = 'APPROVED'
+             AND u.account_status = 'APPROVED' AND u.is_active IS NOT FALSE
            LIMIT 1`,
           [dto.ordoId],
         );
@@ -939,7 +940,7 @@ export class AuthService {
            WHERE p.lingkungan_id = $1
              AND (r.code = 'PENGURUS_LINGKUNGAN' OR COALESCE(TRIM(p.pengurus_position), '') <> '')
              AND r.code NOT LIKE '%KOORDINATOR%' AND LOWER(COALESCE(p.pengurus_position, '')) NOT LIKE '%koordinator%' -- Koordinator tidak menyetujui Umat
-             AND u.account_status = 'APPROVED'`,
+             AND u.account_status = 'APPROVED' AND u.is_active IS NOT FALSE`,
           [dto.lingkunganId],
         );
 
@@ -964,7 +965,7 @@ export class AuthService {
            WHERE p.paroki_id = $1
              AND r.code = 'ROMO_PAROKI'
              AND (p.romo_position = 'KETUA_ROMO' OR UPPER(p.romo_position) LIKE '%KETUA%' OR UPPER(p.romo_position) LIKE '%KEPALA%')
-             AND u.account_status = 'APPROVED'`,
+             AND u.account_status = 'APPROVED' AND u.is_active IS NOT FALSE`,
           [dto.parokiId],
         );
 
@@ -993,7 +994,7 @@ export class AuthService {
            WHERE (p.ordo_id = $1 OR p.user_id IN (SELECT rp.user_id FROM romo_profiles rp WHERE rp.ordo_id = $1))
              AND r.code = 'ROMO_ORDO'
              AND (p.romo_position = 'KETUA_ROMO' OR UPPER(p.romo_position) LIKE '%KETUA%' OR UPPER(p.romo_position) LIKE '%KEPALA%')
-             AND u.account_status = 'APPROVED'`,
+             AND u.account_status = 'APPROVED' AND u.is_active IS NOT FALSE`,
           [dto.ordoId],
         );
 
@@ -1472,8 +1473,15 @@ export class AuthService {
     }
 
     if ((dto as any).accountStatus !== undefined || (dto as any).account_status !== undefined) {
-      const targetStatus = (dto as any).accountStatus ?? (dto as any).account_status;
-      await this.dataSource.query(`UPDATE auth_users SET account_status = $1 WHERE id = $2`, [targetStatus, uid]);
+      const targetStatus = String((dto as any).accountStatus ?? (dto as any).account_status).toUpperCase();
+      const statusLama = ketuaSebelum?.account_status ?? null;
+      if (targetStatus !== statusLama) {
+        if (!['APPROVED', 'PENDING_APPROVAL', 'REJECTED'].includes(targetStatus)) {
+          throw new BadRequestException('Status akun tidak dikenal. Untuk Romo yang pensiun gunakan "Nonaktifkan".');
+        }
+        await this.dataSource.query(`UPDATE auth_users SET account_status = $1 WHERE id = $2`, [targetStatus, uid]);
+        await this.catatStatusBerubah(uid, statusLama, targetStatus, actorUserId ?? uid);
+      }
     }
 
     if (fields.length > 0) {
@@ -1781,6 +1789,9 @@ export class AuthService {
   ) {
     const uid = parseInt(userId);
     const ketuaSebelum = await snapshotRomo(this.dataSource, uid);
+    if (!['APPROVED', 'PENDING_APPROVAL', 'REJECTED'].includes(String(body.status).toUpperCase())) {
+      throw new BadRequestException('Status akun tidak dikenal. Untuk Romo yang pensiun gunakan "Nonaktifkan".');
+    }
     const statusChange = {
       accountStatus: body.status,
       isJabatanActive: body.isJabatanActive ?? (body.status === 'APPROVED' ? true : undefined),
@@ -1803,6 +1814,9 @@ export class AuthService {
       );
     } else if (body.status === 'REJECTED') {
       await this.dataSource.query(`UPDATE user_profiles SET is_jabatan_active = false WHERE user_id = $1 AND (pengurus_position IS NOT NULL OR romo_position = 'KETUA_ROMO' OR UPPER(romo_position) LIKE '%KETUA%' OR UPPER(romo_position) LIKE '%KEPALA%')`, [uid]);
+    }
+    if (ketuaSebelum && ketuaSebelum.account_status !== body.status) {
+      await this.catatStatusBerubah(uid, ketuaSebelum.account_status, body.status, actorUserId ?? null);
     }
     await setelahPerubahanJabatan(this.dataSource, ketuaSebelum, actorUserId ?? null);
     return { statusCode: 200, message: `Status akun user ID ${uid} berhasil diubah menjadi ${body.status}` };
@@ -1846,6 +1860,18 @@ export class AuthService {
       return { statusCode: 200, message: `Jabatan ${jenis === 'KOORDINATOR' ? 'Koordinator' : posisi} ${nama} telah diakhiri. Kini menjadi Umat biasa.` };
     }
     throw new BadRequestException(`${nama} tidak sedang memegang jabatan Ketua Romo, Pengurus, atau Koordinator.`);
+  }
+
+  /** Riwayat status akun saat admin mengubah status persetujuan (Approved / Pending / Rejected). */
+  private async catatStatusBerubah(uid: number, dari: string | null, ke: string, actorId: number | null) {
+    const p = await this.dataSource.query(
+      `SELECT p.full_name, r.code AS role_code FROM auth_users u JOIN roles r ON r.id = u.role_id
+       LEFT JOIN user_profiles p ON p.user_id = u.id WHERE u.id = $1`,
+      [uid],
+    );
+    await catatRiwayatAkun((sql, params) => this.dataSource.query(sql, params), {
+      userId: uid, fullName: p[0]?.full_name ?? null, roleCode: p[0]?.role_code ?? null, action: 'STATUS', from: dari, to: ke, actorId,
+    });
   }
 
   /** Riwayat jabatan Pengurus Lingkungan / Koordinator (terbaru dulu). */

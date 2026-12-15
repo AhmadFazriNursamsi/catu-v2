@@ -92,12 +92,7 @@
 
                     <div>
                       <label class="block font-extrabold text-slate-700 mb-1.5">Status Akun</label>
-                      <select id="editAccountStatus" onchange="syncEditFormToState(); state.activeEditUser.account_status = this.value;" class="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-xl font-black text-slate-900 text-xs focus:outline-none focus:ring-2 focus:ring-amber-500 shadow-xs transition">
-                        <option value="APPROVED" ${status === 'APPROVED' ? 'selected' : ''}>APPROVED (Aktif & Terverifikasi)</option>
-                        <option value="PENDING_APPROVAL" ${status === 'PENDING_APPROVAL' ? 'selected' : ''}>PENDING_APPROVAL (Menunggu Persetujuan)</option>
-                        <option value="REJECTED" ${status === 'REJECTED' ? 'selected' : ''}>REJECTED (Ditolak)</option>
-                        <option value="BLOCKED" ${status === 'BLOCKED' ? 'selected' : ''}>BLOCKED (Diblokir)</option>
-                      </select>
+                      ${renderStatusAkunSelect(u)}
                     </div>
                   </div>
                 </div>
@@ -299,11 +294,14 @@
                   </div>`;
                 })() : ''}
 
-                <div class="pt-5 border-t border-slate-200 flex items-center justify-end space-x-3">
+                <div class="pt-5 border-t border-slate-200 flex items-center justify-between">
+                  ${renderTombolHapusAkun(u)}
+                  <div class="flex items-center space-x-3">
                   <button type="button" onclick="state.activeEditUser = null; renderApp();" class="px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold text-xs transition">Batal</button>
                   <button type="submit" ${state.isSavingProfile ? 'disabled' : ''} class="px-6 py-2.5 rounded-xl bg-blue-950 hover:bg-blue-900 text-white font-bold text-xs flex items-center space-x-2 shadow-xs transition disabled:opacity-50">
                     ${state.isSavingProfile ? `<span class="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span><span>Menyimpan Perubahan...</span>` : `<i data-lucide="save" class="w-4 h-4"></i><span>Simpan Perubahan</span>`}
                   </button>
+                  </div>
                 </div>
               </form>
             </div>

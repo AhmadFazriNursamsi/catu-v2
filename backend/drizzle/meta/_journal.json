@@ -85,6 +85,13 @@
       "when": 1792800000000,
       "tag": "0011_pengurus_jabatan_history",
       "breakpoints": false
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1792900000000,
+      "tag": "0012_account_status_history",
+      "breakpoints": false
     }
   ]
 }

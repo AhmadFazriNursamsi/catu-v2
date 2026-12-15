@@ -66,9 +66,32 @@ export class AccountDeletionService {
     return { success: true, message: 'Akun Anda telah dihapus.' };
   }
 
+  /** Dipakai admin (hapus akun / nonaktifkan Romo): galat 409 bila masih terikat pelayanan yang berjalan. */
+  async assertNoActiveServiceFor(userId: number, tindakan: string): Promise<void> {
+    await this.assertNoActiveService(this.dataSource.manager, userId, { subjek: 'Akun ini', tindakan });
+  }
+
+  /** Penghapusan akun oleh Super Admin: sama dengan hapus akun sendiri (dianonimkan), tanpa kata sandi. */
+  async deleteByAdmin(userId: number): Promise<void> {
+    await this.dataSource.transaction(async (tx) => {
+      const rows: { phone_number: string; deleted_at: Date | null; role_code: string }[] = await tx.query(
+        `SELECT u.phone_number, u.deleted_at, r.code AS role_code
+         FROM auth_users u JOIN roles r ON r.id = u.role_id WHERE u.id = $1 FOR UPDATE OF u`,
+        [userId],
+      );
+      const user = rows[0];
+      if (!user || user.deleted_at) throw new NotFoundException('Akun tidak ditemukan');
+      if (ADMIN_ROLES.includes(user.role_code)) throw new ForbiddenException('Akun admin tidak dapat dihapus.');
+      await this.assertNoActiveService(tx, userId, { subjek: 'Akun ini', tindakan: 'menghapus akun' });
+      await this.anonymize(tx, userId, user.phone_number);
+    });
+    this.accounts.invalidate(userId);
+  }
+
   private async assertNoActiveService(
     tx: EntityManager,
     userId: number,
+    teks: { subjek: string; tindakan: string } = { subjek: 'Anda', tindakan: 'menghapus akun' },
   ): Promise<void> {
     const [own]: { n: number }[] = await tx.query(
       `SELECT COUNT(*)::int AS n FROM orders WHERE user_id = $1 AND status::text = ANY($2)`,
@@ -76,7 +99,7 @@ export class AccountDeletionService {
     );
     if (own.n > 0) {
       throw new ConflictException(
-        `Masih ada ${own.n} pelayanan yang berjalan. Batalkan atau tunggu sampai selesai sebelum menghapus akun.`,
+        `Masih ada ${own.n} pelayanan yang berjalan${teks.subjek === 'Anda' ? '' : ' milik akun ini'}. Batalkan atau tunggu sampai selesai sebelum ${teks.tindakan}.`,
       );
     }
     const [served]: { n: number }[] = await tx.query(
@@ -87,7 +110,7 @@ export class AccountDeletionService {
     );
     if (served.n > 0) {
       throw new ConflictException(
-        `Anda masih melayani ${served.n} pelayanan yang berjalan. Selesaikan atau serahkan ke Romo lain sebelum menghapus akun.`,
+        `${teks.subjek} masih melayani ${served.n} pelayanan yang berjalan. Selesaikan atau serahkan ke Romo lain sebelum ${teks.tindakan}.`,
       );
     }
   }

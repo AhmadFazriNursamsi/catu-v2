@@ -150,7 +150,7 @@ function pickJabatan(after: KetuaSnapshot, before: KetuaSnapshot): Partial<Ketua
 export async function turunkanKetuaBerakhir(ds: DataSource, today = todayWib()): Promise<number> {
   const rows: KetuaSnapshot[] = await ds.query(
     `${SNAPSHOT_SQL}
-     WHERE r.code IN ('ROMO_PAROKI', 'ROMO_ORDO') AND u.account_status = 'APPROVED'
+     WHERE r.code IN ('ROMO_PAROKI', 'ROMO_ORDO') AND u.account_status = 'APPROVED' AND u.is_active IS NOT FALSE
        AND (p.romo_position = 'KETUA_ROMO' OR UPPER(p.romo_position) LIKE '%KETUA%' OR UPPER(p.romo_position) LIKE '%KEPALA%' OR UPPER(p.romo_position) LIKE '%SUPERIOR%')`,
   );
   let n = 0;

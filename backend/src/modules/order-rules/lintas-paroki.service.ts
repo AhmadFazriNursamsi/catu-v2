@@ -41,7 +41,7 @@ export class LintasParokiService {
       o.kabupaten_kota_id
         ? this.dataSource.query(
             `SELECT u.id FROM auth_users u JOIN user_profiles p ON p.user_id = u.id JOIN roles r ON r.id = u.role_id
-             WHERE r.code = 'ROMO_ORDO' AND u.account_status = 'APPROVED' AND p.kabupaten_kota_id = $1`,
+             WHERE r.code = 'ROMO_ORDO' AND u.account_status = 'APPROVED' AND u.is_active IS NOT FALSE AND p.kabupaten_kota_id = $1`,
             [o.kabupaten_kota_id],
           )
         : [],
@@ -49,7 +49,7 @@ export class LintasParokiService {
         ? []
         : this.dataSource.query(
             `SELECT u.id FROM auth_users u JOIN user_profiles p ON p.user_id = u.id JOIN roles r ON r.id = u.role_id
-             WHERE u.account_status = 'APPROVED' AND (r.code LIKE '%KOORDINATOR%' OR LOWER(COALESCE(p.pengurus_position, '')) LIKE '%koordinator%')
+             WHERE u.account_status = 'APPROVED' AND u.is_active IS NOT FALSE AND (r.code LIKE '%KOORDINATOR%' OR LOWER(COALESCE(p.pengurus_position, '')) LIKE '%koordinator%')
                AND p.keuskupan_id = ANY($1::int[])`,
             [keuskupan],
           ),

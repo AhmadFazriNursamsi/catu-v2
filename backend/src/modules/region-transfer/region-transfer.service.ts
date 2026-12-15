@@ -174,7 +174,7 @@ export class RegionTransferService {
     try {
       const who = await this.dataSource.query(
         `SELECT u.id FROM auth_users u JOIN user_profiles p ON p.user_id = u.id JOIN roles r ON r.id = u.role_id
-         WHERE p.lingkungan_id = $1 AND r.code = 'PENGURUS_LINGKUNGAN' AND u.account_status = 'APPROVED' AND p.is_jabatan_active IS NOT FALSE AND u.id <> $2
+         WHERE p.lingkungan_id = $1 AND r.code = 'PENGURUS_LINGKUNGAN' AND u.account_status = 'APPROVED' AND u.is_active IS NOT FALSE AND p.is_jabatan_active IS NOT FALSE AND u.id <> $2
            AND ($3 = false OR (LOWER(p.pengurus_position) LIKE '%ketua%' AND LOWER(p.pengurus_position) NOT LIKE '%wakil%'))`,
         [lingkunganId, userId, await this.isPengurus(userId)],
       );
