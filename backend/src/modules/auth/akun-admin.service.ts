@@ -81,8 +81,10 @@ export class AkunAdminService {
   }
 
   private async log(actor: { sub: number; roleCode?: string }, action: string, a: InfoAkun, description: string) {
+    // Tanpa nama, Log Aktivitas menampilkan pelakunya sebagai "System".
+    const p = await this.dataSource.query('SELECT full_name FROM user_profiles WHERE user_id = $1', [actor.sub]);
     await this.activityLogs.log({
-      userId: actor.sub, userRole: actor.roleCode ?? null, action, targetEntity: 'USER', targetId: String(a.id), description,
+      userId: actor.sub, userName: p[0]?.full_name ?? null, userRole: actor.roleCode ?? null, action, targetEntity: 'USER', targetId: String(a.id), description,
     } as any);
   }
 

@@ -65,7 +65,7 @@ export class LoginLinkService {
     if (!claimed.length) throw invalid;
 
     const rows = await this.dataSource.query(
-      `SELECT u.id, u.uuid, u.phone_number, u.account_status, u.must_change_password, r.code AS role_code,
+      `SELECT u.id, u.uuid, u.phone_number, u.account_status, u.is_active, u.must_change_password, r.code AS role_code,
               p.full_name, p.email, p.keuskupan_id, p.paroki_id, p.wilayah_id, p.lingkungan_id, p.ordo_id,
               p.kabupaten_kota_id, kk.provinsi_id
        FROM auth_users u
@@ -78,7 +78,7 @@ export class LoginLinkService {
     const user = rows[0];
     // Tautan hanya berlaku selama kata sandi sementara belum diganti dan bukan untuk akun administrator.
     if (!user || user.must_change_password !== true || ['ADMIN', 'SUPERADMIN'].includes(user.role_code)) throw invalid;
-    if (user.account_status !== 'APPROVED') throw invalid;
+    if (user.account_status !== 'APPROVED' || user.is_active === false) throw invalid;
 
     const accessToken = this.jwt.sign({
       sub: user.id,

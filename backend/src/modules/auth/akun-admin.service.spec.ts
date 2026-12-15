@@ -9,6 +9,7 @@ function build(info: Record<string, unknown>, opts: { aktifService?: boolean } =
   const query = jest.fn(async (sql: string, params: unknown[] = []) => {
     if (sql.includes('AS wilayah')) return [info];
     if (sql.includes('FROM auth_users u')) return [{ ...info, user_id: info.id, romo_position: 'ROMO_BIASA', pengurus_position: null }];
+    if (sql.startsWith('SELECT full_name')) return [{ full_name: 'Admin Uji' }];
     writes.push([sql, params]);
     return [];
   });
@@ -35,7 +36,7 @@ describe('AkunAdminService.setAktif', () => {
     expect(writes.some(([sql]) => sql.includes("decline_reason = 'Romo dinonaktifkan'"))).toBe(true);
     expect(riwayat()).toEqual([[5, 'Rm. Paulus', 'ROMO_PAROKI', 'Paroki St. Yosef · KAJ', 'NONAKTIF', 'APPROVED', 'NONAKTIF', 'Pensiun', 1]]);
     expect(accounts.invalidate).toHaveBeenCalledWith(5);
-    expect(activityLogs.log).toHaveBeenCalled();
+    expect(activityLogs.log).toHaveBeenCalledWith(expect.objectContaining({ userId: 1, userName: 'Admin Uji', action: 'DEACTIVATE_USER' }));
   });
 
   it('nonaktif hanya untuk Romo', async () => {
