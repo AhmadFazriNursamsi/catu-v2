@@ -2,11 +2,10 @@
 # Dijalankan entrypoint nginx saat container mulai: mengisi konfigurasi web dari environment dan menyiapkan penerusan (proxy).
 set -eu
 : "${PUBLIC_API_URL:?PUBLIC_API_URL must be configured for the Admin Web container}"
-: "${PUBLIC_APK_URL:?PUBLIC_APK_URL must be configured for the Admin Web container}"
 HTML=/usr/share/nginx/html
 
 # '<' di-escape agar nilai environment tidak dapat menutup tag <script>.
-CONFIG=$(jq -cn --arg nodeEnv "${NODE_ENV:-production}" --arg apiBaseUrl "$PUBLIC_API_URL" --arg apkDownloadUrl "$PUBLIC_APK_URL" \
+CONFIG=$(jq -cn --arg nodeEnv "${NODE_ENV:-production}" --arg apiBaseUrl "$PUBLIC_API_URL" \
   --arg envName "${PUBLIC_ENV_NAME:-}" --arg storagePrefix "${PUBLIC_STORAGE_PREFIX:-}" '$ARGS.named' | sed 's/</\\u003c/g')
 CONFIG="$CONFIG" awk '{ i = index($0, "__CATU_RUNTIME_CONFIG__"); if (i) print substr($0, 1, i - 1) ENVIRON["CONFIG"] substr($0, i + 23); else print }' \
   /etc/catu/index.html > "$HTML/index.html"

@@ -1,4 +1,4 @@
-// ── Menu "Riwayat Perubahan" (Super Admin): akun dihapus / dinonaktifkan / diubah statusnya, dan jabatan yang berakhir ──
+// ── Menu "Riwayat Perubahan" (Admin & Super Admin): akun dihapus / dinonaktifkan / diubah statusnya, dan jabatan yang berakhir ──
 
 const RIWAYAT_AKSI = {
   HAPUS: { label: 'Dihapus', chip: 'Akun dihapus', cls: 'bg-rose-50 text-rose-700 border-rose-200' },
@@ -16,7 +16,7 @@ function riwayatStatusLabel(s) {
 }
 
 async function loadRiwayatPerubahan() {
-  if (!isSuperAdminUser() || state.riwayatLoading) return;
+  if (state.riwayatLoading) return;
   state.riwayatLoading = true;
   state.riwayatError = '';
   renderApp();

@@ -115,6 +115,7 @@
     }
 
     function renderDashboardLayout() {
+      const isSuper = typeof isSuperAdminUser === 'function' && isSuperAdminUser();
       const adminName = state.currentUser?.fullName || state.currentUser?.full_name || 'Super Admin CATU';
       const pendingApprovalsCount = state.users.filter(u => (u.account_status || u.accountStatus) === 'PENDING_APPROVAL').length;
       const activeUmatCount = state.users.filter(u => (u.role_code || u.roleCode) === 'UMAT' && (u.account_status || u.accountStatus) === 'APPROVED').length;
@@ -165,18 +166,15 @@
                   </div>
                 </div>
 
-                ${(typeof isSuperAdminUser === 'function' && isSuperAdminUser()) ? `
                 <div>
                   ${(isOpen || isMobileOpen) ? `<p class="px-3 text-[10px] font-extrabold uppercase tracking-wider text-slate-500 mb-1.5">Sistem & Aplikasi</p>` : `<div class="h-px bg-slate-800 my-1 mx-2"></div>`}
                   <div class="space-y-1">
-                    ${renderNavItem('all_users', 'user-check', 'Semua User Aktif', (state.users || []).filter(u => typeof isActiveAccount === 'function' && isActiveAccount(u)).length, 'bg-slate-600')}
+                    ${isSuper ? renderNavItem('all_users', 'user-check', 'Semua User Aktif', (state.users || []).filter(u => typeof isActiveAccount === 'function' && isActiveAccount(u)).length, 'bg-slate-600') : ''}
                     ${renderNavItem('riwayat', 'history', 'Riwayat Perubahan')}
-                    ${renderNavItem('activity_logs', 'scroll-text', 'Log Aktivitas')}
-                    ${renderNavItem('settings', 'download', 'Download Apps')}
-                    ${renderNavItem('backups', 'database-backup', 'Cadangan Data')}
+                    ${isSuper ? renderNavItem('activity_logs', 'scroll-text', 'Log Aktivitas') : ''}
+                    ${isSuper ? renderNavItem('backups', 'database-backup', 'Cadangan Data') : ''}
                   </div>
                 </div>
-                ` : ''}
               </nav>
             </div>
 
@@ -265,13 +263,12 @@
       if (tab === 'all_users') return 'Semua User Aktif';
       if (tab === 'riwayat') return 'Riwayat Perubahan';
       if (tab === 'chat') return 'Monitoring Komunikasi Chat';
-      if (tab === 'settings') return 'Download Apps';
       if (tab === 'backups') return 'Cadangan Data';
       return tab;
     }
 
     function setTab(tab) {
-      if (['activity_logs', 'riwayat', 'settings', 'all_users', 'backups'].includes(tab) && (typeof isSuperAdminUser === 'function' && !isSuperAdminUser())) {
+      if (['activity_logs', 'all_users', 'backups'].includes(tab) && (typeof isSuperAdminUser === 'function' && !isSuperAdminUser())) {
         if (typeof showToast === 'function') showToast('warning', 'Akses terbatas: Menu ini hanya dapat diakses oleh Super Admin.');
         state.currentTab = 'overview';
         state.isMobileMenuOpen = false;
@@ -317,10 +314,6 @@
           state.token = '';
           renderApp();
         });
-      }
-
-      if (state.currentTab === 'settings' && typeof initializeSettingsView === 'function') {
-        initializeSettingsView();
       }
     }
 

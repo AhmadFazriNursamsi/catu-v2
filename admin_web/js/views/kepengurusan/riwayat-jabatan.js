@@ -1,4 +1,4 @@
-// ── Riwayat Jabatan Pengurus Lingkungan & Koordinator (hanya Super Admin) ──
+// ── Riwayat Jabatan Pengurus Lingkungan & Koordinator (Admin & Super Admin) ──
 
 const ALASAN_AKHIR_PENGURUS = {
   MASA_BERAKHIR: 'Masa jabatan habis',
@@ -11,7 +11,7 @@ const ALASAN_AKHIR_PENGURUS = {
 };
 
 async function loadRiwayatJabatanPengurus() {
-  if (!isSuperAdminUser() || state.riwayatJabatanLoading) return;
+  if (state.riwayatJabatanLoading) return;
   state.riwayatJabatanLoading = true;
   state.riwayatJabatanError = '';
   renderApp();
@@ -36,7 +36,6 @@ function toggleRiwayatJabatan(roleCode) {
 
 // roleCode: 'PENGURUS_LINGKUNGAN' (filter paroki) atau 'KOORDINATOR' (filter keuskupan); scopeFilter = id atau nama.
 function renderRiwayatJabatanSection(roleCode, scopeFilter) {
-  if (!isSuperAdminUser()) return '';
   const isPengurus = roleCode === 'PENGURUS_LINGKUNGAN';
   const judul = isPengurus ? 'Riwayat Jabatan Pengurus Lingkungan' : 'Riwayat Jabatan Koordinator';
   const open = !!state[`riwayatJabatanOpen_${roleCode}`];
@@ -101,7 +100,6 @@ function renderRiwayatJabatanSection(roleCode, scopeFilter) {
         <span class="flex items-center gap-2">
           <i data-lucide="history" class="w-4 h-4 text-blue-700"></i>
           <span class="font-extrabold text-slate-900 text-sm">${judul}</span>
-          <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-indigo-100 text-indigo-700 border border-indigo-200">SUPER ADMIN</span>
           ${open && state.riwayatJabatan ? `<span class="text-[11px] font-bold text-slate-500">${rows.length} catatan</span>` : ''}
         </span>
         <i data-lucide="${open ? 'chevron-up' : 'chevron-down'}" class="w-4 h-4 text-slate-500"></i>
