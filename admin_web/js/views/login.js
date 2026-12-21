@@ -196,6 +196,7 @@
               state.loginError = '';
               renderApp();
               loadDashboardData();
+              if (typeof loadDokterRelawan === 'function') loadDokterRelawan(true).then(() => renderApp());
             } else {
               state.loginError = data.message || 'Login gagal. Pastikan Anda menggunakan akun Administrator.';
               state.loginLoading = false;
