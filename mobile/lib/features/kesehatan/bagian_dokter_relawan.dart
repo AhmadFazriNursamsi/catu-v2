@@ -113,24 +113,25 @@ class _BagianDokterRelawanState extends State<BagianDokterRelawan> {
         ),
       );
 
-  List<Widget> _isi() => [
-        KesUi.kartu(
-          child: const Row(children: [
-            Icon(Icons.volunteer_activism_rounded, color: KesUi.hijau, size: 30),
-            SizedBox(width: 12),
-            Expanded(child: Text('Berprofesi dokter? Bantu Romo yang sakit: datang ke pastoran saat Romo meminta kunjungan. Sukarela dan tanpa biaya.', style: TextStyle(fontSize: 13.5, height: 1.4, color: KesUi.teks))),
-          ]),
-        ),
-        const SizedBox(height: 12),
-        if (_profil != null) ...[_statusProfil(), const SizedBox(height: 12)],
-        KesUi.kartu(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-          child: SwitchListTile(
+  /// Ringkas: satu kartu berisi sakelar + status singkat; form hanya muncul saat sakelar menyala.
+  List<Widget> _isi() {
+    final p = _profil;
+    final (teksStatus, warna) = switch (p?.status) {
+      'APPROVED' => ('Terverifikasi', KesUi.hijau),
+      'REJECTED' => ('Ditolak: ${p?.alasanDitolak ?? '-'}', const Color(0xFFDC2626)),
+      'PENDING' => ('Menunggu verifikasi Admin', const Color(0xFFC2410C)),
+      _ => ('Diperiksa Admin sebelum aktif', KesUi.abu),
+    };
+    return [
+      KesUi.kartu(
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          SwitchListTile(
             contentPadding: EdgeInsets.zero,
             activeThumbColor: KesUi.hijau,
             value: _dokter,
             title: const Text('Saya seorang Dokter', style: TextStyle(fontWeight: FontWeight.w800, color: KesUi.teks)),
-            subtitle: const Text('Data diperiksa Admin CATU sebelum aktif', style: TextStyle(fontSize: 12.5)),
+            subtitle: Text(teksStatus, style: TextStyle(fontSize: 12.5, color: warna, fontWeight: p == null ? FontWeight.normal : FontWeight.w700)),
             onChanged: _saving
                 ? null
                 : (v) {
@@ -138,73 +139,42 @@ class _BagianDokterRelawanState extends State<BagianDokterRelawan> {
                     setState(() => _dokter = v);
                   },
           ),
-        ),
-        if (_dokter) ...[const SizedBox(height: 12), _form()],
-      ];
-
-  Widget _statusProfil() {
-    final p = _profil!;
-    final (ikon, warna, judul, isi) = switch (p.status) {
-      'APPROVED' => (Icons.verified_rounded, KesUi.hijau, 'Terverifikasi', 'Anda menerima pemberitahuan saat Romo di wilayah Anda membutuhkan ${p.keahlianNama}. Kunjungan yang Anda tangani ada di tab Riwayat → Kesehatan.'),
-      'REJECTED' => (Icons.error_rounded, const Color(0xFFDC2626), 'Belum disetujui', 'Alasan: ${p.alasanDitolak ?? '-'}. Perbaiki data di bawah lalu ajukan lagi.'),
-      _ => (Icons.hourglass_top_rounded, const Color(0xFFC2410C), 'Menunggu verifikasi Admin', 'Admin CATU sedang memeriksa nomor STR Anda.'),
-    };
-    return KesUi.kartu(
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          Icon(ikon, color: warna),
-          const SizedBox(width: 8),
-          Text(judul, style: TextStyle(fontWeight: FontWeight.w800, color: warna, fontSize: 15)),
+          if (_dokter) ...[_form(), const SizedBox(height: 12)],
         ]),
-        const SizedBox(height: 6),
-        Text(isi, style: const TextStyle(fontSize: 13, height: 1.4, color: KesUi.teks)),
-      ]),
-    );
+      ),
+    ];
   }
 
   Widget _form() {
-    final berubahSetelahDisetujui = _profil?.status == 'APPROVED';
-    return KesUi.kartu(
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Text('Data Dokter', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15, color: KesUi.teks)),
-        const SizedBox(height: 12),
-        DropdownButtonFormField<int>(
-          initialValue: _keahlian.any((k) => k.id == _keahlianId) ? _keahlianId : null,
-          isExpanded: true,
-          decoration: _dekor('Keahlian'),
-          items: _keahlian.map((k) => DropdownMenuItem(value: k.id, child: Text(k.nama))).toList(),
-          onChanged: (v) => setState(() => _keahlianId = v),
-        ),
-        const SizedBox(height: 12),
-        TextField(
-          controller: _str,
-          textCapitalization: TextCapitalization.characters,
-          inputFormatters: [LengthLimitingTextInputFormatter(40)],
-          decoration: _dekor('Nomor STR', bantuan: 'Surat Tanda Registrasi, sesuai yang tertulis di STR'),
-        ),
-        const SizedBox(height: 12),
-        TextField(
-          controller: _lokasi,
-          inputFormatters: [LengthLimitingTextInputFormatter(255)],
-          decoration: _dekor('Lokasi dinas', bantuan: 'Mis. RS Santo Carolus atau Klinik Pratama Kasih'),
-        ),
-        const SizedBox(height: 10),
-        const Text('Data dokter dikirim lewat tombol di bawah ini, terpisah dari tombol Simpan profil.', style: TextStyle(fontSize: 12, color: KesUi.abu)),
-        if (berubahSetelahDisetujui) ...[
-          const SizedBox(height: 10),
-          const Text('Mengubah data membuat Anda diverifikasi ulang oleh Admin.', style: TextStyle(fontSize: 12, color: Color(0xFFC2410C))),
-        ],
-        const SizedBox(height: 14),
-        SizedBox(
-          width: double.infinity,
-          child: ElevatedButton(
-            onPressed: _saving ? null : _simpan,
-            style: ElevatedButton.styleFrom(backgroundColor: KesUi.biru, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 14), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
-            child: Text(_saving ? 'Menyimpan…' : (_profil == null ? 'Kirim untuk Diverifikasi' : 'Simpan & Ajukan Ulang'), style: const TextStyle(fontWeight: FontWeight.w800)),
-          ),
-        ),
-      ]),
-    );
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      const SizedBox(height: 4),
+      DropdownButtonFormField<int>(
+        initialValue: _keahlian.any((k) => k.id == _keahlianId) ? _keahlianId : null,
+        isExpanded: true,
+        decoration: _dekor('Keahlian'),
+        items: _keahlian.map((k) => DropdownMenuItem(value: k.id, child: Text(k.nama))).toList(),
+        onChanged: (v) => setState(() => _keahlianId = v),
+      ),
+      const SizedBox(height: 12),
+      TextField(
+        controller: _str,
+        textCapitalization: TextCapitalization.characters,
+        inputFormatters: [LengthLimitingTextInputFormatter(40)],
+        decoration: _dekor('Nomor STR'),
+      ),
+      const SizedBox(height: 12),
+      TextField(
+        controller: _lokasi,
+        inputFormatters: [LengthLimitingTextInputFormatter(255)],
+        decoration: _dekor('Tempat praktik (RS / klinik)'),
+      ),
+      const SizedBox(height: 14),
+      ElevatedButton(
+        onPressed: _saving ? null : _simpan,
+        style: ElevatedButton.styleFrom(backgroundColor: KesUi.biru, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 14), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+        child: Text(_saving ? 'Menyimpan…' : (_profil == null ? 'Kirim untuk Diverifikasi' : 'Simpan & Ajukan Ulang'), style: const TextStyle(fontWeight: FontWeight.w800)),
+      ),
+    ]);
   }
 
   InputDecoration _dekor(String label, {String? bantuan}) => InputDecoration(
