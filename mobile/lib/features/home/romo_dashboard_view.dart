@@ -8,6 +8,7 @@ import '../../core/widgets/liquid_bottom_nav_bar.dart';
 import '../../core/widgets/urgency_label.dart';
 import '../chat/chat_list_screen.dart';
 import '../orders/histori_screen.dart';
+import '../kesehatan/riwayat_kesehatan_sliver.dart';
 import '../orders/order_detail_screen.dart';
 import '../orders/schedule_screen.dart';
 import '../news/public_news_screen.dart';
@@ -56,6 +57,7 @@ class RomoDashboardView extends StatefulWidget {
 }
 
 class _RomoDashboardViewState extends State<RomoDashboardView> {
+  final RiwayatKesehatanData _riwayatKesehatan = RiwayatKesehatanData();
   int _currentNavIndex = 0;
   int _unreadNotifCount = 0;
   int _unreadChatCount = 0;
@@ -285,6 +287,7 @@ class _RomoDashboardViewState extends State<RomoDashboardView> {
     if (_currentNavIndex == 1) {
       return _tabScaffold(
         HistoriScreen(
+          kesehatan: _riwayatKesehatan,
           orders: widget.orders,
           userName: userName,
           userId: romoId,

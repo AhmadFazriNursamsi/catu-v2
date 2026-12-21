@@ -249,6 +249,8 @@ class _NotificationScreenState extends State<NotificationScreen> {
         return const Color(0xFF0284C7);
       case 'CHAT_MESSAGE':
         return const Color(0xFF25D366);
+      case 'HEALTH_CHAT_MESSAGE':
+        return const Color(0xFF25D366);
       case 'HEALTH_VISIT_REQUEST':
       case 'HEALTH_VISIT_ACCEPTED':
       case 'HEALTH_VISIT_DONE':
@@ -265,6 +267,7 @@ class _NotificationScreenState extends State<NotificationScreen> {
 
   IconData _typeIcon(String type, String? category) {
     if (type == 'CHAT_MESSAGE') return Icons.chat_rounded;
+    if (type == 'HEALTH_CHAT_MESSAGE') return Icons.chat_rounded;
     if (type.startsWith('HEALTH_')) return Icons.medical_services_rounded;
     if (type.startsWith('DOCTOR_')) return Icons.health_and_safety_rounded;
     if (type == 'ACCOUNT_APPROVED') return Icons.verified_user_rounded;

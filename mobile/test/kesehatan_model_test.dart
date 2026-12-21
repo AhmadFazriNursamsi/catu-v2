@@ -10,11 +10,12 @@ void main() {
       'romo': {'nama': 'Rm. Yohanes', 'paroki': 'St. Yosef', 'telepon': null},
       'dokter': {'nama': 'dr. Maria', 'keahlian': 'Dokter Umum', 'lokasiDinas': 'RS Carolus', 'telepon': '6281234567890'},
       'aksi': {'terima': false, 'selesaikan': false, 'batalkan': true},
+      'chat': {'ada': true, 'bisaKirim': true},
     });
     expect(k.id, 7);
     expect(k.terbuka, isTrue);
-    expect(k.dokterTelepon, '6281234567890');
-    expect(k.romoTelepon, isNull);
+    expect(k.chatAda, isTrue);
+    expect(k.chatBisaKirim, isTrue);
     expect(k.bisaBatalkan, isTrue);
     expect(k.bisaTerima, isFalse);
   });
@@ -22,6 +23,12 @@ void main() {
   test('pengurus: tanpa keluhan, alamat, dan dokter', () {
     final k = Kunjungan.fromJson({'id': 1, 'status': 'PENDING', 'sebagai': 'PENGURUS', 'keahlian': 'Dokter Gigi', 'tanggal': '2026-12-23', 'jam': '10:00', 'alamat': null, 'keluhan': null, 'romo': {'nama': 'Rm. A'}, 'dokter': null, 'aksi': {}});
     expect([k.keluhan, k.alamat, k.dokterNama], [null, null, null]);
+  });
+
+  test('pesan chat: milik sendiri & tanda dibaca', () {
+    final p = PesanKunjungan.fromJson({'id': 3, 'milikSaya': true, 'pengirim': 'Rm. A', 'pesan': 'Halo dok', 'waktu': '2026-12-21T02:00:00Z', 'dibaca': '2026-12-21T02:01:00Z'});
+    expect([p.id, p.milikSaya, p.pesan, p.dibaca], [3, true, 'Halo dok', true]);
+    expect(PesanKunjungan.fromJson({'id': 4, 'milikSaya': false, 'pesan': 'x', 'waktu': null, 'dibaca': null}).dibaca, isFalse);
   });
 
   test('tanggal panjang tanpa data lokal', () {

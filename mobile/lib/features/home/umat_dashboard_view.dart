@@ -15,6 +15,7 @@ import '../orders/widgets/service_type_sheet.dart';
 import '../orders/widgets/reschedule_widgets.dart' show ServiceStatusPill;
 import '../../core/widgets/urgency_label.dart';
 import '../orders/histori_screen.dart';
+import '../kesehatan/riwayat_kesehatan_sliver.dart';
 import '../orders/schedule_screen.dart';
 import '../news/public_news_screen.dart';
 import '../profile/main_menu_screen.dart';
@@ -71,6 +72,7 @@ class UmatDashboardView extends StatefulWidget {
 }
 
 class _UmatDashboardViewState extends State<UmatDashboardView> {
+  final RiwayatKesehatanData _riwayatKesehatan = RiwayatKesehatanData();
   int _currentNavIndex = 0;
   int _unreadNotifCount = 0;
   int _unreadChatCount = 0;
@@ -252,6 +254,7 @@ class _UmatDashboardViewState extends State<UmatDashboardView> {
     if (_currentNavIndex == 1) {
       return _tabScaffold(
         HistoriScreen(
+          kesehatan: _riwayatKesehatan,
           orders: widget.orders,
           userName: userName,
           userId: _userId,

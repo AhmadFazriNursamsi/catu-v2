@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'bagian_dokter_relawan.dart';
+import 'kunjungan_chat_screen.dart';
 import 'kunjungan_detail_screen.dart';
 
 /// Ketukan pemberitahuan Layanan Kesehatan Romo. Mengembalikan true bila sudah ditangani di sini.
@@ -8,6 +9,10 @@ Future<bool> bukaPemberitahuanKesehatan(NavigatorState nav, String type, Object?
   if (t.startsWith('HEALTH_')) {
     final id = int.tryParse('${healthVisitId ?? ''}');
     if (id == null || id <= 0) return false;
+    if (t == 'HEALTH_CHAT_MESSAGE') {
+      await nav.push(MaterialPageRoute(builder: (_) => KunjunganChatScreen(visitId: id)));
+      return true;
+    }
     await nav.push(MaterialPageRoute(builder: (_) => KunjunganDetailScreen(id: id)));
     return true;
   }

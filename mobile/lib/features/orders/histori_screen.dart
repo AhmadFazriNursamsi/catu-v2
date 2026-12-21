@@ -7,6 +7,7 @@ import '../../core/services/language_service.dart';
 import '../orders/order_detail_screen.dart';
 import 'detail/external_romo_card.dart' show isExternalMonitoredBy;
 import 'detail/limpahan_actions.dart' show romoCancellationOf;
+import '../kesehatan/riwayat_kesehatan_sliver.dart';
 
 class HistoriScreen extends StatefulWidget {
   final List<Order> orders;
@@ -15,6 +16,8 @@ class HistoriScreen extends StatefulWidget {
   final VoidCallback onRefresh;
   final bool isRomo;
   final int? romoId;
+  /// Isi tab "Kesehatan" (kunjungan dokter). null = tab tidak ditampilkan (mis. di tes).
+  final RiwayatKesehatanData? kesehatan;
 
   const HistoriScreen({
     super.key,
@@ -24,6 +27,7 @@ class HistoriScreen extends StatefulWidget {
     required this.onRefresh,
     this.isRomo = false,
     this.romoId,
+    this.kesehatan,
   });
 
   @override
@@ -93,7 +97,13 @@ class _HistoriScreenState extends State<HistoriScreen>
     );
     _fadeIn = CurvedAnimation(parent: _animController, curve: Curves.easeOut);
     _animController.forward();
+    widget.kesehatan?.muat().then((_) { if (mounted) setState(() {}); });
   }
+
+  /// Tab Pelayanan | Kesehatan: Kesehatan = kunjungan dokter milik Romo / yang ditangani dokter relawan.
+  RiwayatKesehatanData get _riwayatKesehatan => widget.kesehatan ?? _kosong;
+  static final RiwayatKesehatanData _kosong = RiwayatKesehatanData();
+  bool _tabKesehatan = false;
 
   @override
   void dispose() {
@@ -299,7 +309,8 @@ class _HistoriScreenState extends State<HistoriScreen>
           child: RefreshIndicator(
             onRefresh: () async {
               widget.onRefresh();
-              await Future.delayed(const Duration(milliseconds: 800));
+              await Future.wait([if (widget.kesehatan != null) widget.kesehatan!.muat(), Future.delayed(const Duration(milliseconds: 800))]);
+              if (mounted) setState(() {});
             },
             child: CustomScrollView(
             physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
@@ -307,6 +318,11 @@ class _HistoriScreenState extends State<HistoriScreen>
               // ── App Bar ──
               SliverToBoxAdapter(child: _buildTopBar()),
 
+              if (_riwayatKesehatan.ada)
+                SliverToBoxAdapter(child: PilihanJenisRiwayat(kesehatan: _tabKesehatan, onChanged: (v) => setState(() => _tabKesehatan = v))),
+
+              if (_tabKesehatan) ...riwayatKesehatanSlivers(context, _riwayatKesehatan, () => setState(() {}))
+              else ...[
               // ── Filter Chips ──
               SliverToBoxAdapter(child: _buildFilterRow(counts)),
 
@@ -351,6 +367,7 @@ class _HistoriScreenState extends State<HistoriScreen>
                         childCount: filtered.length + 1,
                       ),
                     ),
+              ],
             ],
             ),
           ),

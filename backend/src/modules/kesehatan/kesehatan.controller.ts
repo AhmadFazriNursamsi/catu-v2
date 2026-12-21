@@ -21,6 +21,10 @@ class KunjunganDto {
   @IsString() @MaxLength(500) alamat!: string;
 }
 
+class PesanDto {
+  @IsString() @MaxLength(2000) pesan!: string;
+}
+
 class TolakDto {
   @IsOptional() @IsString() @MaxLength(500) alasan?: string;
 }
@@ -112,6 +116,18 @@ export class KesehatanController {
   @ApiOperation({ summary: 'Romo membatalkan permintaannya' })
   batal(@CurrentUser() u: AuthUser, @Param('id', ParseIntPipe) id: number) {
     return this.svc.batalkanKunjungan(pelaku(u), id);
+  }
+
+  @Get('kunjungan/:id/pesan')
+  @ApiOperation({ summary: 'Chat kunjungan: pesan Romo <-> dokter penerima (setelah = id pesan terakhir)' })
+  pesan(@CurrentUser() u: AuthUser, @Param('id', ParseIntPipe) id: number, @Query('setelah') setelah?: string) {
+    return this.svc.daftarPesan(pelaku(u), id, Math.max(0, parseInt(setelah ?? '0', 10) || 0));
+  }
+
+  @Post('kunjungan/:id/pesan')
+  @ApiOperation({ summary: 'Chat kunjungan: kirim pesan (selama kunjungan belum selesai)' })
+  kirimPesan(@CurrentUser() u: AuthUser, @Param('id', ParseIntPipe) id: number, @Body() dto: PesanDto) {
+    return this.svc.kirimPesan(pelaku(u), id, dto.pesan);
   }
 
   // ── Admin ──

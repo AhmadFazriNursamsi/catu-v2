@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart';
 import 'kesehatan_api.dart';
 import 'kesehatan_ui.dart';
+import 'kunjungan_chat_screen.dart';
 
 /// Detail permintaan kunjungan. Yang tampil mengikuti peran (server yang menyaring):
 /// keluhan & kontak hanya untuk Romo dan dokter penerima; pengurus hanya jadwal & status.
@@ -55,12 +55,10 @@ class _KunjunganDetailScreenState extends State<KunjunganDetailScreen> {
     _muat();
   }
 
-  Future<void> _hubungi(String telepon, {bool wa = false}) async {
-    final nomor = telepon.replaceAll(RegExp(r'\D'), '').replaceFirst(RegExp(r'^0'), '62');
-    final uri = wa ? Uri.parse('https://wa.me/$nomor') : Uri(scheme: 'tel', path: '+$nomor');
-    if (!await launchUrl(uri, mode: LaunchMode.externalApplication) && mounted) {
-      KesUi.pesan(context, 'Tidak dapat membuka ${wa ? 'WhatsApp' : 'telepon'}.', gagal: true);
-    }
+  Future<void> _bukaChat(Kunjungan k) async {
+    final lawan = k.sebagai == 'ROMO' ? k.dokterNama : k.romoNama;
+    await Navigator.push(context, MaterialPageRoute(builder: (_) => KunjunganChatScreen(visitId: k.id, judul: lawan)));
+    _muat();
   }
 
   @override
@@ -119,18 +117,25 @@ class _KunjunganDetailScreenState extends State<KunjunganDetailScreen> {
             Text(k.dokterNama!, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: KesUi.teks)),
             if (k.dokterKeahlian != null) Text(k.dokterKeahlian!, style: const TextStyle(color: KesUi.abu)),
             if (k.dokterLokasi != null) Text(k.dokterLokasi!, style: const TextStyle(color: KesUi.abu)),
-            if (k.dokterTelepon != null) ...[const SizedBox(height: 10), _kontak(k.dokterTelepon!)],
           ]),
         ),
-      if (k.romoTelepon != null) ...[
+      if (k.chatAda) ...[
         const SizedBox(height: 12),
         KesUi.kartu(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('Hubungi ${k.romoNama ?? 'Romo'}', style: const TextStyle(fontWeight: FontWeight.w800, color: KesUi.teks)),
+            Text('Chat dengan ${romoMelihat ? (k.dokterNama ?? 'dokter') : (k.romoNama ?? 'Romo')}', style: const TextStyle(fontWeight: FontWeight.w800, color: KesUi.teks)),
             const SizedBox(height: 4),
-            const Text('Pastikan jam kedatangan bersama Romo.', style: TextStyle(fontSize: 12.5, color: KesUi.abu)),
+            Text(k.chatBisaKirim ? 'Pastikan jam kedatangan & kebutuhan lewat chat. Hanya Anda berdua yang bisa membaca.' : 'Kunjungan sudah selesai. Riwayat chat tetap bisa dibaca.', style: const TextStyle(fontSize: 12.5, color: KesUi.abu)),
             const SizedBox(height: 10),
-            _kontak(k.romoTelepon!),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton.icon(
+                onPressed: () => _bukaChat(k),
+                icon: const Icon(Icons.chat_rounded, size: 18),
+                label: Text(k.chatBisaKirim ? 'Buka Chat' : 'Lihat Riwayat Chat', style: const TextStyle(fontWeight: FontWeight.w700)),
+                style: ElevatedButton.styleFrom(backgroundColor: KesUi.biru, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 12), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+              ),
+            ),
           ]),
         ),
       ],
@@ -158,17 +163,6 @@ class _KunjunganDetailScreenState extends State<KunjunganDetailScreen> {
         decoration: BoxDecoration(color: const Color(0xFFEFF6FF), borderRadius: BorderRadius.circular(14)),
         child: Row(children: [Icon(ikon, size: 18, color: KesUi.biru), const SizedBox(width: 10), Expanded(child: Text(teks, style: const TextStyle(fontSize: 13, color: KesUi.teks)))]),
       );
-
-  Widget _kontak(String telepon) => Row(children: [
-        Expanded(child: OutlinedButton.icon(onPressed: () => _hubungi(telepon), icon: const Icon(Icons.call_rounded, size: 18), label: const Text('Telepon'))),
-        const SizedBox(width: 8),
-        Expanded(child: ElevatedButton.icon(
-          onPressed: () => _hubungi(telepon, wa: true),
-          icon: const Icon(Icons.chat_rounded, size: 18),
-          label: const Text('WhatsApp'),
-          style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF16A34A), foregroundColor: Colors.white),
-        )),
-      ]);
 
   Widget? _tombol(Kunjungan k) {
     Widget? btn;

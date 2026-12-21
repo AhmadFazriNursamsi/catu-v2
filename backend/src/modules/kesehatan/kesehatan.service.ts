@@ -405,9 +405,9 @@ export class KesehatanService {
       // Pengurus: jadwal & status saja (BR-08/BR-09); alamat untuk dokter & Romo.
       alamat: viewer === 'PENGURUS' ? null : v.alamat,
       keluhan: canSeeKeluhan(viewer) ? v.keluhan : null,
-      romo: { nama: v.romo_name, peran: v.romo_role, paroki: v.paroki_name, kota: v.kota_name, telepon: canSeeKontak(viewer, status) && viewer !== 'ROMO' ? v.romo_phone : null },
+      romo: { nama: v.romo_name, peran: v.romo_role, paroki: v.paroki_name, kota: v.kota_name },
       dokter: v.doctor_id
-        ? { nama: v.dokter_name, keahlian: v.dokter_keahlian, lokasiDinas: v.dokter_lokasi, telepon: canSeeKontak(viewer, status) && viewer === 'ROMO' ? v.dokter_phone : null }
+        ? { nama: v.dokter_name, keahlian: v.dokter_keahlian, lokasiDinas: v.dokter_lokasi }
         : null,
       diterimaPada: v.accepted_at,
       selesaiPada: v.completed_at,
@@ -418,6 +418,11 @@ export class KesehatanService {
         batalkan: viewer === 'ROMO' && (status === 'PENDING' || status === 'CONFIRMED'),
       },
       milikSaya: Number(v.romo_id) === uid || Number(v.doctor_id) === uid,
+      // Chat privat Romo <-> dokter penerima: terbuka setelah diterima; setelah selesai tetap bisa dibaca.
+      chat: {
+        ada: (viewer === 'ROMO' || viewer === 'DOKTER_PENERIMA') && !!v.doctor_id,
+        bisaKirim: canSeeKontak(viewer, status),
+      },
     };
   }
 
@@ -518,6 +523,72 @@ export class KesehatanService {
     if (v.doctor_id) await this.kirim([Number(v.doctor_id)], id, pesan);
     await this.kirim(await this.pengurusParoki(v.paroki_id), id, { ...pesan, type: 'HEALTH_VISIT_MONITOR' });
     return { statusCode: 200, message: 'Permintaan kunjungan dibatalkan.' };
+  }
+
+  // ───────────────────────────── Chat kunjungan ─────────────────────────────
+
+  private async pesertaChat(user: Pelaku, id: number) {
+    const v = await this.visitRow(id);
+    const uid = Number(user.sub);
+    const pihak = Number(v.romo_id) === uid ? 'ROMO' : v.doctor_id && Number(v.doctor_id) === uid ? 'DOKTER_PENERIMA' : null;
+    if (!pihak || !v.doctor_id) throw new ForbiddenException('Chat ini hanya untuk Romo dan dokter yang menangani kunjungan.');
+    const lawan = pihak === 'ROMO' ? Number(v.doctor_id) : Number(v.romo_id);
+    return { v, pihak: pihak as VisitViewer, lawan };
+  }
+
+  /** Pesan (terlama dulu); [setelah] = hanya pesan baru. Pesan dari lawan bicara ditandai sudah dibaca. */
+  async daftarPesan(user: Pelaku, id: number, setelah = 0) {
+    const { v, pihak } = await this.pesertaChat(user, id);
+    await this.ds.query(`UPDATE health_visit_messages SET read_at = now() WHERE visit_id = $1 AND sender_id <> $2 AND read_at IS NULL`, [id, user.sub]);
+    await this.ds.query(
+      `UPDATE notifications SET is_read = true WHERE user_id = $1 AND health_visit_id = $2 AND type = 'HEALTH_CHAT_MESSAGE' AND NOT is_read`,
+      [user.sub, id],
+    );
+    const rows = await this.ds.query(
+      `SELECT m.id, m.sender_id = $2 AS "milikSaya", p.full_name AS pengirim, m.message AS pesan, m.created_at AS waktu, m.read_at AS dibaca
+       FROM health_visit_messages m LEFT JOIN user_profiles p ON p.user_id = m.sender_id
+       WHERE m.visit_id = $1 AND m.id > $3 ORDER BY m.id LIMIT 500`,
+      [id, user.sub, setelah],
+    );
+    return {
+      statusCode: 200,
+      bisaKirim: canSeeKontak(pihak, v.status),
+      lawan: pihak === 'ROMO' ? v.dokter_name : v.romo_name,
+      data: rows,
+    };
+  }
+
+  async kirimPesan(user: Pelaku, id: number, teks: string) {
+    const { v, pihak, lawan } = await this.pesertaChat(user, id);
+    const pesan = (teks || '').trim();
+    if (!pesan) throw new BadRequestException('Pesan kosong.');
+    if (pesan.length > 2000) throw new BadRequestException('Pesan terlalu panjang (maks. 2000 huruf).');
+    if (!canSeeKontak(pihak, v.status)) throw new ConflictException(`Chat sudah ditutup karena kunjungan ${VISIT_STATUS_LABEL[v.status].toLowerCase()}.`);
+    const ins = await this.ds.query(
+      `INSERT INTO health_visit_messages (visit_id, sender_id, message) VALUES ($1, $2, $3) RETURNING id, created_at AS waktu`,
+      [id, user.sub, pesan],
+    );
+    const nama = (pihak === 'ROMO' ? v.romo_name : v.dokter_name) || (pihak === 'ROMO' ? 'Romo' : 'Dokter');
+    const cuplikan = pesan.length > 120 ? `${pesan.slice(0, 117)}…` : pesan;
+    // Satu pemberitahuan per percakapan yang belum dibaca (diperbarui), bukan satu per pesan.
+    const ada = rowsOf(await this.ds.query(
+      `UPDATE notifications SET body = $3, created_at = now() WHERE id = (
+         SELECT id FROM notifications WHERE user_id = $1 AND health_visit_id = $2 AND type = 'HEALTH_CHAT_MESSAGE' AND NOT is_read ORDER BY id DESC LIMIT 1)
+       RETURNING id`,
+      [lawan, id, cuplikan],
+    ));
+    if (!ada.length) {
+      await this.ds.query(
+        `INSERT INTO notifications (user_id, health_visit_id, title, body, type, is_read) VALUES ($1, $2, $3, $4, 'HEALTH_CHAT_MESSAGE', false)`,
+        [lawan, id, `Pesan dari ${nama}`.slice(0, 150), cuplikan],
+      );
+    }
+    try {
+      await this.fcm.sendPushToUsers([lawan], { title: `Pesan dari ${nama}`, body: cuplikan, data: { type: 'HEALTH_CHAT_MESSAGE', healthVisitId: String(id) } });
+    } catch (err) {
+      this.logger.error(`Gagal mengirim push chat kunjungan: ${(err as Error).message}`);
+    }
+    return { statusCode: 201, id: Number(ins[0].id), waktu: ins[0].waktu };
   }
 
   /** Ringkasan untuk Admin: statistik saja, tanpa keluhan (Matriks Akses Data). */

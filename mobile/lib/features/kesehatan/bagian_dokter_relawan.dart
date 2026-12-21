@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'kesehatan_api.dart';
 import 'kesehatan_ui.dart';
-import 'kunjungan_list_screen.dart';
 import '../profile/edit_profile_screen.dart';
 
 /// Akun yang boleh menjadi Dokter Relawan: umat (termasuk pengurus & koordinator), bukan Romo/admin/umat pendatang.
@@ -146,7 +145,7 @@ class _BagianDokterRelawanState extends State<BagianDokterRelawan> {
   Widget _statusProfil() {
     final p = _profil!;
     final (ikon, warna, judul, isi) = switch (p.status) {
-      'APPROVED' => (Icons.verified_rounded, KesUi.hijau, 'Terverifikasi', 'Anda menerima pemberitahuan saat Romo di wilayah Anda membutuhkan ${p.keahlianNama}.'),
+      'APPROVED' => (Icons.verified_rounded, KesUi.hijau, 'Terverifikasi', 'Anda menerima pemberitahuan saat Romo di wilayah Anda membutuhkan ${p.keahlianNama}. Kunjungan yang Anda tangani ada di tab Riwayat → Kesehatan.'),
       'REJECTED' => (Icons.error_rounded, const Color(0xFFDC2626), 'Belum disetujui', 'Alasan: ${p.alasanDitolak ?? '-'}. Perbaiki data di bawah lalu ajukan lagi.'),
       _ => (Icons.hourglass_top_rounded, const Color(0xFFC2410C), 'Menunggu verifikasi Admin', 'Admin CATU sedang memeriksa nomor STR Anda.'),
     };
@@ -159,14 +158,6 @@ class _BagianDokterRelawanState extends State<BagianDokterRelawan> {
         ]),
         const SizedBox(height: 6),
         Text(isi, style: const TextStyle(fontSize: 13, height: 1.4, color: KesUi.teks)),
-        if (p.status == 'APPROVED') ...[
-          const SizedBox(height: 10),
-          OutlinedButton.icon(
-            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => KunjunganListScreen(user: widget.user))),
-            icon: const Icon(Icons.medical_services_rounded, size: 18),
-            label: const Text('Lihat permintaan kunjungan'),
-          ),
-        ],
       ]),
     );
   }

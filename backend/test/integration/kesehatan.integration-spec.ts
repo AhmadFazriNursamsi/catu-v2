@@ -14,7 +14,7 @@ describeDb('Layanan Kesehatan Romo v1 (PostgreSQL sungguhan)', () => {
   const as = (u: { id: number; roleCode: string }) => ({ sub: u.id, roleCode: u.roleCode });
   const besok = () => new Date(Date.parse(`${nowWib().date}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
   const notif = async (userId: number, visitId: number) =>
-    (await ds.query('SELECT type, body FROM notifications WHERE user_id = $1 AND health_visit_id = $2 ORDER BY id', [userId, visitId])) as Array<{ type: string; body: string }>;
+    (await ds.query(`SELECT type, body FROM notifications WHERE user_id = $1 AND health_visit_id = $2 AND type <> 'HEALTH_CHAT_MESSAGE' ORDER BY id`, [userId, visitId])) as Array<{ type: string; body: string }>;
 
   beforeAll(async () => {
     ds = await connect();
@@ -82,8 +82,19 @@ describeDb('Layanan Kesehatan Romo v1 (PostgreSQL sungguhan)', () => {
     await svc.terimaKunjungan(as(dA), id);
     const penerima = (await svc.detailKunjungan(as(dA), id)).data;
     expect(penerima).toMatchObject({ sebagai: 'DOKTER_PENERIMA', keluhan: 'Demam sejak 2 hari', status: 'CONFIRMED' });
-    expect(penerima.romo.telepon).toBeTruthy();
-    expect((await svc.detailKunjungan(as(romo), id)).data.dokter!.telepon).toBeTruthy();
+    expect(penerima.chat).toEqual({ ada: true, bisaKirim: true });
+    // Chat privat: hanya Romo & dokter penerima; pengurus & dokter lain tidak bisa.
+    await svc.kirimPesan(as(romo), id, 'Dok, saya di kamar lantai 2');
+    await svc.kirimPesan(as(romo), id, 'Pintu samping terbuka');
+    await svc.kirimPesan(as(dA), id, 'Baik Romo, saya datang jam 9');
+    await expect(svc.daftarPesan(as(pengurus), id)).rejects.toThrow(ForbiddenException);
+    await expect(svc.kirimPesan(as(dGigi), id, 'halo')).rejects.toThrow(ForbiddenException);
+    const chatDokter = await svc.daftarPesan(as(dA), id);
+    expect(chatDokter.data.map((m: { pesan: string }) => m.pesan)).toEqual(['Dok, saya di kamar lantai 2', 'Pintu samping terbuka', 'Baik Romo, saya datang jam 9']);
+    expect((await svc.daftarPesan(as(romo), id, Number(chatDokter.data[1].id))).data).toHaveLength(1);
+    // Dua pesan Romo = satu pemberitahuan chat untuk dokter (diperbarui), sudah terbaca saat chat dibuka.
+    const nChat = await ds.query(`SELECT is_read, body FROM notifications WHERE user_id = $1 AND health_visit_id = $2 AND type = 'HEALTH_CHAT_MESSAGE'`, [dA.id, id]);
+    expect(nChat).toEqual([{ is_read: true, body: 'Pintu samping terbuka' }]);
     expect((await notif(romo.id, id)).map((n) => n.type)).toEqual(['HEALTH_VISIT_ACCEPTED']);
     expect((await notif(pengurus.id, id))).toHaveLength(2);
 
@@ -91,7 +102,9 @@ describeDb('Layanan Kesehatan Romo v1 (PostgreSQL sungguhan)', () => {
     await expect(svc.selesaikanKunjungan(as(dA), id)).rejects.toThrow(ConflictException);
     await ds.query(`UPDATE health_visit_requests SET visit_date = $2::date WHERE id = $1`, [id, nowWib().date]);
     await svc.selesaikanKunjungan(as(dA), id);
-    expect((await svc.detailKunjungan(as(romo), id)).data).toMatchObject({ status: 'DONE', dokter: { telepon: null } });
+    expect((await svc.detailKunjungan(as(romo), id)).data).toMatchObject({ status: 'DONE', chat: { ada: true, bisaKirim: false } });
+    await expect(svc.kirimPesan(as(romo), id, 'Terima kasih')).rejects.toThrow(/ditutup/);
+    expect((await svc.daftarPesan(as(romo), id)).data).toHaveLength(3);
   });
 
   it('dua dokter menekan Terima bersamaan: tepat satu berhasil (10 percobaan)', async () => {
