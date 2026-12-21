@@ -290,8 +290,21 @@ export class KesehatanService {
   }
 
   /** BR-04: keahlian yang punya dokter relawan aktif di wilayah Romo, beserta jumlah dokternya. */
+  /** Romo yang masih punya kunjungan berjalan (sudah diterima dokter, belum selesai) tidak boleh meminta kunjungan baru. */
+  private async tolakBilaAdaKunjunganBerjalan(romoId: number) {
+    await this.syncStatus();
+    const aktif = await this.ds.query(
+      `SELECT id FROM health_visit_requests WHERE romo_id = $1 AND status IN ('CONFIRMED', 'IN_PROGRESS') LIMIT 1`,
+      [romoId],
+    );
+    if (aktif.length) {
+      throw new ConflictException('Masih ada kunjungan dokter yang sedang berjalan. Tandai selesai dulu sebelum meminta kunjungan baru.');
+    }
+  }
+
   async keahlianTersedia(user: Pelaku) {
     const s = await this.romoScope(user.sub);
+    await this.tolakBilaAdaKunjunganBerjalan(user.sub);
     const rows = await this.ds.query(
       `SELECT k.id, k.nama, k.jenis, COUNT(*)::int AS "jumlahDokter"
        FROM doctor_profiles d JOIN doctor_keahlian k ON k.id = d.keahlian_id AND k.is_active
@@ -312,6 +325,7 @@ export class KesehatanService {
     const now = nowWib();
     const err = scheduleError(dto.tanggal, dto.jam, now.date, now.time);
     if (err) throw new BadRequestException(err);
+    await this.tolakBilaAdaKunjunganBerjalan(user.sub);
     const terbuka = await this.ds.query(
       `SELECT COUNT(*)::int AS n FROM health_visit_requests WHERE romo_id = $1 AND status = 'PENDING'`,
       [user.sub],

@@ -80,6 +80,9 @@ describeDb('Layanan Kesehatan Romo v1 (PostgreSQL sungguhan)', () => {
 
     await expect(svc.terimaKunjungan(as(dGigi), id)).rejects.toThrow(ForbiddenException);
     await svc.terimaKunjungan(as(dA), id);
+    // Selama kunjungan berjalan, Romo tidak bisa meminta kunjungan baru.
+    await expect(svc.keahlianTersedia(as(romo))).rejects.toThrow(/sedang berjalan/);
+    await expect(svc.buatKunjungan(as(romo), { keahlianId: umum, keluhan: 'Batuk juga', tanggal: besok(), jam: '10:00', alamat: 'Pastoran' })).rejects.toThrow(/sedang berjalan/);
     const penerima = (await svc.detailKunjungan(as(dA), id)).data;
     expect(penerima).toMatchObject({ sebagai: 'DOKTER_PENERIMA', keluhan: 'Demam sejak 2 hari', status: 'CONFIRMED' });
     expect(penerima.chat).toEqual({ ada: true, bisaKirim: true });
@@ -109,6 +112,8 @@ describeDb('Layanan Kesehatan Romo v1 (PostgreSQL sungguhan)', () => {
     expect((await svc.detailKunjungan(as(romo), id)).data).toMatchObject({ status: 'DONE', chat: { ada: true, bisaKirim: false } });
     await expect(svc.kirimPesan(as(romo), id, 'Terima kasih')).rejects.toThrow(/ditutup/);
     expect((await svc.daftarPesan(as(romo), id)).data).toHaveLength(4);
+    // Setelah selesai, Romo bisa meminta kunjungan baru lagi.
+    expect((await svc.keahlianTersedia(as(romo))).data.length).toBeGreaterThan(0);
   });
 
   it('dua dokter menekan Terima bersamaan: tepat satu berhasil (10 percobaan)', async () => {

@@ -86,7 +86,9 @@ class _MintaKunjunganScreenState extends State<MintaKunjunganScreen> {
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _error != null
-              ? Center(child: Padding(padding: const EdgeInsets.all(24), child: Column(mainAxisSize: MainAxisSize.min, children: [Text(_error!, textAlign: TextAlign.center), const SizedBox(height: 12), ElevatedButton(onPressed: _muat, child: const Text('Coba lagi'))])))
+              ? Center(child: Padding(padding: const EdgeInsets.all(24), child: Column(mainAxisSize: MainAxisSize.min, children: [Text(_error!, textAlign: TextAlign.center), const SizedBox(height: 12), _error!.contains('sedang berjalan')
+                  ? ElevatedButton(onPressed: () => Navigator.pop(context), child: const Text('Kembali'))
+                  : ElevatedButton(onPressed: _muat, child: const Text('Coba lagi'))])))
               : ListView(padding: const EdgeInsets.all(16), children: [
                   KesUi.catatanDarurat(),
                   const SizedBox(height: 12),
