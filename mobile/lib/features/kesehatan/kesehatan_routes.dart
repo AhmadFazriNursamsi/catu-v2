@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'dokter_relawan_screen.dart';
+import 'bagian_dokter_relawan.dart';
 import 'kunjungan_detail_screen.dart';
 
 /// Ketukan pemberitahuan Layanan Kesehatan Romo. Mengembalikan true bila sudah ditangani di sini.
@@ -12,7 +12,7 @@ Future<bool> bukaPemberitahuanKesehatan(NavigatorState nav, String type, Object?
     return true;
   }
   if (t == 'DOCTOR_APPROVED' || t == 'DOCTOR_REJECTED') {
-    await nav.push(MaterialPageRoute(builder: (_) => DokterRelawanScreen(user: user)));
+    await nav.push(ruteProfilDokter(user));
     return true;
   }
   return false;

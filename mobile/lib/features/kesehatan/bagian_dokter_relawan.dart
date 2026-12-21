@@ -3,17 +3,25 @@ import 'package:flutter/services.dart';
 import 'kesehatan_api.dart';
 import 'kesehatan_ui.dart';
 import 'kunjungan_list_screen.dart';
+import '../profile/edit_profile_screen.dart';
 
-/// Umat yang berprofesi dokter: nyalakan "Saya seorang Dokter", isi keahlian + STR + lokasi dinas, lalu diverifikasi Admin.
-class DokterRelawanScreen extends StatefulWidget {
-  final Map<String, dynamic> user;
-  const DokterRelawanScreen({super.key, required this.user});
-
-  @override
-  State<DokterRelawanScreen> createState() => _DokterRelawanScreenState();
+/// Akun yang boleh menjadi Dokter Relawan: umat (termasuk pengurus & koordinator), bukan Romo/admin/umat pendatang.
+bool bisaJadiDokterRelawan(Map<String, dynamic> user) {
+  final role = '${user['roleCode'] ?? user['role_code'] ?? ''}'.toUpperCase();
+  return const ['UMAT', 'PENGURUS_LINGKUNGAN', 'KOORDINATOR', 'KOORDINATOR_KEUSKUPAN'].contains(role);
 }
 
-class _DokterRelawanScreenState extends State<DokterRelawanScreen> {
+/// Bagian "Dokter Relawan" di Profil Saya: nyalakan "Saya seorang Dokter", isi keahlian + STR + lokasi dinas,
+/// lalu dikirim untuk diverifikasi Admin (terpisah dari tombol Simpan profil).
+class BagianDokterRelawan extends StatefulWidget {
+  final Map<String, dynamic> user;
+  const BagianDokterRelawan({super.key, required this.user});
+
+  @override
+  State<BagianDokterRelawan> createState() => _BagianDokterRelawanState();
+}
+
+class _BagianDokterRelawanState extends State<BagianDokterRelawan> {
   bool _loading = true;
   bool _saving = false;
   String? _error;
@@ -90,20 +98,14 @@ class _DokterRelawanScreenState extends State<DokterRelawanScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: KesUi.latar,
-      appBar: KesUi.appBar('Dokter Relawan'),
-      body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : _error != null
-              ? _gagal()
-              : RefreshIndicator(onRefresh: _muat, child: ListView(padding: const EdgeInsets.all(16), children: _isi())),
-    );
+    if (_loading) return const Padding(padding: EdgeInsets.symmetric(vertical: 24), child: Center(child: CircularProgressIndicator()));
+    if (_error != null) return _gagal();
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: _isi());
   }
 
-  Widget _gagal() => Center(
+  Widget _gagal() => KesUi.kartu(
         child: Padding(
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.all(8),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             Text(_error!, textAlign: TextAlign.center, style: const TextStyle(color: KesUi.abu)),
             const SizedBox(height: 12),
@@ -117,7 +119,7 @@ class _DokterRelawanScreenState extends State<DokterRelawanScreen> {
           child: const Row(children: [
             Icon(Icons.volunteer_activism_rounded, color: KesUi.hijau, size: 30),
             SizedBox(width: 12),
-            Expanded(child: Text('Umat yang berprofesi dokter dapat membantu Romo yang sakit: datang ke pastoran saat Romo meminta kunjungan. Sukarela dan tanpa biaya.', style: TextStyle(fontSize: 13.5, height: 1.4, color: KesUi.teks))),
+            Expanded(child: Text('Berprofesi dokter? Bantu Romo yang sakit: datang ke pastoran saat Romo meminta kunjungan. Sukarela dan tanpa biaya.', style: TextStyle(fontSize: 13.5, height: 1.4, color: KesUi.teks))),
           ]),
         ),
         const SizedBox(height: 12),
@@ -195,6 +197,8 @@ class _DokterRelawanScreenState extends State<DokterRelawanScreen> {
           inputFormatters: [LengthLimitingTextInputFormatter(255)],
           decoration: _dekor('Lokasi dinas', bantuan: 'Mis. RS Santo Carolus atau Klinik Pratama Kasih'),
         ),
+        const SizedBox(height: 10),
+        const Text('Data dokter dikirim lewat tombol di bawah ini, terpisah dari tombol Simpan profil.', style: TextStyle(fontSize: 12, color: KesUi.abu)),
         if (berubahSetelahDisetujui) ...[
           const SizedBox(height: 10),
           const Text('Mengubah data membuat Anda diverifikasi ulang oleh Admin.', style: TextStyle(fontSize: 12, color: Color(0xFFC2410C))),
@@ -221,3 +225,6 @@ class _DokterRelawanScreenState extends State<DokterRelawanScreen> {
         fillColor: Colors.white,
       );
 }
+
+/// Pemberitahuan DOCTOR_* membuka Profil Saya (tempat bagian Dokter Relawan).
+Route<void> ruteProfilDokter(Map<String, dynamic> user) => MaterialPageRoute(builder: (_) => EditProfileScreen(user: user, onSaved: () {}));

@@ -14,7 +14,6 @@ import 'edit_profile_screen.dart';
 import 'help_center_screen.dart';
 import '../admin/approval_history_screen.dart';
 import '../admin/pengurus_approval_screen.dart';
-import '../kesehatan/dokter_relawan_screen.dart';
 import '../kesehatan/kunjungan_list_screen.dart';
 
 class MainMenuScreen extends StatefulWidget {
@@ -103,8 +102,6 @@ class _MainMenuScreenState extends State<MainMenuScreen>
 
   String get _roleCode => (_userData['roleCode'] ?? _userData['role_code'] ?? '').toString().toUpperCase();
   bool get _isRomoAkun => _roleCode.startsWith('ROMO');
-  /// Dokter Relawan: akun umat (termasuk pengurus & koordinator); bukan Romo, admin, atau umat pendatang.
-  bool get _bisaJadiDokter => const ['UMAT', 'PENGURUS_LINGKUNGAN', 'KOORDINATOR', 'KOORDINATOR_KEUSKUPAN'].contains(_roleCode);
 
   bool get _isKetuaRomo {
     final pos = (_userData['romoPosition'] ?? _userData['romo_position'] ?? '').toString().toUpperCase();
@@ -344,20 +341,6 @@ class _MainMenuScreenState extends State<MainMenuScreen>
           ],
 
           // ── Layanan Kesehatan Romo ──
-          if (_bisaJadiDokter) ...[
-            _buildMenuItem(
-              icon: Icons.health_and_safety_rounded,
-              iconColor: const Color(0xFF059669),
-              iconBgColor: const Color(0xFF059669).withValues(alpha: 0.1),
-              title: 'Dokter Relawan',
-              subtitle: 'Berprofesi dokter? Bantu Romo yang sakit',
-              onTap: () {
-                HapticFeedback.selectionClick();
-                Navigator.push(context, MaterialPageRoute(builder: (_) => DokterRelawanScreen(user: _userData)));
-              },
-            ),
-            const Divider(height: 1, color: Color(0xFFF1F5F9)),
-          ],
           if (_isPengurus || _isRomoAkun) ...[
             _buildMenuItem(
               icon: Icons.medical_services_rounded,
