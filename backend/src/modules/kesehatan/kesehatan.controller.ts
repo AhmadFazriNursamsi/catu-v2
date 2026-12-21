@@ -22,7 +22,8 @@ class KunjunganDto {
 }
 
 class PesanDto {
-  @IsString() @MaxLength(2000) pesan!: string;
+  @IsOptional() @IsString() @MaxLength(2000) pesan?: string;
+  @IsOptional() @IsString() @MaxLength(3_000_000) foto?: string;
 }
 
 class TolakDto {
@@ -127,7 +128,7 @@ export class KesehatanController {
   @Post('kunjungan/:id/pesan')
   @ApiOperation({ summary: 'Chat kunjungan: kirim pesan (selama kunjungan belum selesai)' })
   kirimPesan(@CurrentUser() u: AuthUser, @Param('id', ParseIntPipe) id: number, @Body() dto: PesanDto) {
-    return this.svc.kirimPesan(pelaku(u), id, dto.pesan);
+    return this.svc.kirimPesan(pelaku(u), id, dto.pesan ?? '', dto.foto);
   }
 
   // ── Admin ──

@@ -113,6 +113,13 @@
       "when": 1793200000000,
       "tag": "0015_health_visit_messages",
       "breakpoints": false
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1793300000000,
+      "tag": "0016_health_visit_message_foto",
+      "breakpoints": false
     }
   ]
 }

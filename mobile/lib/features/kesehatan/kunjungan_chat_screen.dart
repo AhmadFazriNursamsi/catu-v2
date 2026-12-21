@@ -1,9 +1,14 @@
 import 'dart:async';
+import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:image_picker/image_picker.dart';
 import 'kesehatan_api.dart';
 import 'kesehatan_ui.dart';
 
-/// Chat privat Romo <-> dokter penerima untuk satu kunjungan. Pesan baru diambil tiap 3 detik selama layar terbuka.
+/// Chat privat Romo <-> dokter penerima untuk satu kunjungan.
+/// Tampilan mengikuti chat pelayanan CATU (ChatScreen): gelembung biru #1E5399, kotak ketik bergaris biru, foto galeri/kamera.
+/// Pesan baru diambil tiap 3 detik selama layar terbuka.
 class KunjunganChatScreen extends StatefulWidget {
   final int visitId;
   final String? judul;
@@ -13,10 +18,16 @@ class KunjunganChatScreen extends StatefulWidget {
   State<KunjunganChatScreen> createState() => _KunjunganChatScreenState();
 }
 
+const _biru = Color(0xFF1E5399);
+const _gelap = Color(0xFF0F172A);
+const _abu = Color(0xFF64748B);
+
 class _KunjunganChatScreenState extends State<KunjunganChatScreen> {
   final _input = TextEditingController();
   final _scroll = ScrollController();
+  final _picker = ImagePicker();
   final List<PesanKunjungan> _pesan = [];
+  final Map<String, Uint8List> _cacheFoto = {};
   Timer? _timer;
   bool _loading = true;
   bool _sending = false;
@@ -63,105 +74,213 @@ class _KunjunganChatScreenState extends State<KunjunganChatScreen> {
     if (_scroll.hasClients) _scroll.animateTo(_scroll.position.maxScrollExtent, duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
   }
 
-  Future<void> _kirim() async {
+  Future<void> _kirim({String? foto}) async {
     final teks = _input.text.trim();
-    if (teks.isEmpty || _sending) return;
+    if ((teks.isEmpty && foto == null) || _sending) return;
+    HapticFeedback.lightImpact();
     setState(() => _sending = true);
-    final r = await KesehatanApi.kirimPesan(widget.visitId, teks);
+    final r = await KesehatanApi.kirimPesan(widget.visitId, foto != null ? '' : teks, foto: foto);
     if (!mounted) return;
     setState(() => _sending = false);
     if (!r.ok) return KesUi.pesan(context, r.message, gagal: true);
-    _input.clear();
+    if (foto == null) _input.clear();
     _muat(diam: true);
   }
+
+  Future<void> _kirimFoto(ImageSource sumber) async {
+    if (!_bisaKirim) return;
+    try {
+      final f = await _picker.pickImage(source: sumber, maxWidth: 800, maxHeight: 800, imageQuality: 65);
+      if (f == null) return;
+      final bytes = await f.readAsBytes();
+      await _kirim(foto: 'data:image/jpeg;base64,${base64Encode(bytes)}');
+    } catch (_) {
+      if (mounted) KesUi.pesan(context, 'Foto gagal dikirim.', gagal: true);
+    }
+  }
+
+  Uint8List? _bytes(String dataUrl) {
+    return _cacheFoto.putIfAbsent(dataUrl, () {
+      try {
+        return base64Decode(dataUrl.substring(dataUrl.indexOf(',') + 1));
+      } catch (_) {
+        return Uint8List(0);
+      }
+    });
+  }
+
+  void _lihatFoto(Uint8List b) {
+    Navigator.push(context, MaterialPageRoute(builder: (_) => Scaffold(
+          backgroundColor: Colors.black,
+          appBar: AppBar(backgroundColor: Colors.black, foregroundColor: Colors.white, elevation: 0),
+          body: Center(child: InteractiveViewer(child: Image.memory(b))),
+        )));
+  }
+
+  String _jam(DateTime t) => '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF1F5F9),
+      backgroundColor: Colors.white,
       appBar: AppBar(
         backgroundColor: Colors.white,
-        foregroundColor: KesUi.teks,
-        elevation: 0,
-        title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(_lawan ?? 'Chat Kunjungan', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17)),
-          const Text('Chat kunjungan dokter · privat', style: TextStyle(fontSize: 12, color: KesUi.abu)),
+        elevation: 0.5,
+        leading: IconButton(icon: const Icon(Icons.arrow_back_rounded, color: _gelap, size: 22), onPressed: () => Navigator.pop(context)),
+        titleSpacing: 0,
+        title: Row(children: [
+          const CircleAvatar(radius: 18, backgroundColor: Color(0xFFDCFCE7), child: Icon(Icons.medical_services_rounded, color: Color(0xFF15803D), size: 18)),
+          const SizedBox(width: 10),
+          Expanded(child: Text(_lawan ?? 'Chat Kunjungan', style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w700, color: _gelap), overflow: TextOverflow.ellipsis)),
         ]),
+        actions: [IconButton(icon: const Icon(Icons.refresh_rounded, color: _biru), onPressed: () => _muat())],
       ),
       body: Column(children: [
+        // Banner tersemat (seperti chat pelayanan): kembali ke detail kunjungan
+        InkWell(
+          onTap: () => Navigator.pop(context),
+          child: Container(
+            width: double.infinity,
+            margin: const EdgeInsets.fromLTRB(16, 10, 16, 6),
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(color: const Color(0xFFEDF4FE), borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0xFFD0E1FD))),
+            child: const Row(children: [
+              Icon(Icons.lock_outline_rounded, size: 18, color: _biru),
+              SizedBox(width: 8),
+              Expanded(child: Text('Chat Kunjungan Dokter · hanya Romo & dokter yang bisa membaca', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF1E293B)))),
+              Icon(Icons.chevron_right_rounded, size: 18, color: _biru),
+            ]),
+          ),
+        ),
         Expanded(
           child: _loading
               ? const Center(child: CircularProgressIndicator())
               : _error != null && _pesan.isEmpty
                   ? Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(_error!, textAlign: TextAlign.center)))
                   : _pesan.isEmpty
-                      ? const Center(child: Padding(padding: EdgeInsets.all(24), child: Text('Belum ada pesan. Mulai dengan memastikan jam kedatangan.', textAlign: TextAlign.center, style: TextStyle(color: KesUi.abu))))
-                      : ListView.builder(controller: _scroll, padding: const EdgeInsets.fromLTRB(12, 12, 12, 12), itemCount: _pesan.length, itemBuilder: (_, i) => _gelembung(_pesan[i])),
+                      ? Center(
+                          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                            Icon(Icons.chat_bubble_outline_rounded, size: 48, color: Colors.grey.shade300),
+                            const SizedBox(height: 12),
+                            const Text('Belum ada pesan obrolan.\nKetik pesan di bawah untuk memulai diskusi.', textAlign: TextAlign.center, style: TextStyle(fontSize: 13, color: _abu)),
+                          ]),
+                        )
+                      : ListView.builder(
+                          controller: _scroll,
+                          physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                          itemCount: _pesan.length,
+                          itemBuilder: (_, i) => _gelembung(_pesan[i]),
+                        ),
         ),
-        _bisaKirim ? _kotakKirim() : _tertutup(),
+        _bisaKirim ? _kotakKirim() : _terkunci(),
       ]),
     );
   }
 
-  Widget _gelembung(PesanKunjungan p) {
-    final jam = '${p.waktu.hour.toString().padLeft(2, '0')}.${p.waktu.minute.toString().padLeft(2, '0')}';
-    return Align(
-      alignment: p.milikSaya ? Alignment.centerRight : Alignment.centerLeft,
-      child: Container(
-        constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.78),
-        margin: const EdgeInsets.only(bottom: 8),
-        padding: const EdgeInsets.fromLTRB(12, 8, 12, 6),
-        decoration: BoxDecoration(
-          color: p.milikSaya ? KesUi.biru : Colors.white,
-          borderRadius: BorderRadius.only(
-            topLeft: const Radius.circular(16), topRight: const Radius.circular(16),
-            bottomLeft: Radius.circular(p.milikSaya ? 16 : 4), bottomRight: Radius.circular(p.milikSaya ? 4 : 16),
-          ),
-        ),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-          Align(alignment: Alignment.centerLeft, child: Text(p.pesan, style: TextStyle(fontSize: 15, height: 1.35, color: p.milikSaya ? Colors.white : KesUi.teks))),
-          const SizedBox(height: 2),
-          Row(mainAxisSize: MainAxisSize.min, children: [
-            Text(jam, style: TextStyle(fontSize: 11, color: p.milikSaya ? Colors.white70 : KesUi.abu)),
-            if (p.milikSaya) ...[const SizedBox(width: 4), Icon(p.dibaca ? Icons.done_all_rounded : Icons.done_rounded, size: 14, color: p.dibaca ? const Color(0xFF7DD3FC) : Colors.white70)],
+  Widget _gelembung(PesanKunjungan m) {
+    final isMe = m.milikSaya;
+    final foto = m.foto != null ? _bytes(m.foto!) : null;
+    return RepaintBoundary(
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: Align(
+          alignment: isMe ? Alignment.centerRight : Alignment.centerLeft,
+          child: Column(crossAxisAlignment: isMe ? CrossAxisAlignment.end : CrossAxisAlignment.start, children: [
+            Container(
+              constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.78),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              decoration: BoxDecoration(
+                color: isMe ? _biru : Colors.white,
+                borderRadius: BorderRadius.only(
+                  topLeft: const Radius.circular(16), topRight: const Radius.circular(16),
+                  bottomLeft: Radius.circular(isMe ? 16 : 4), bottomRight: Radius.circular(isMe ? 4 : 16),
+                ),
+                border: isMe ? null : Border.all(color: _biru, width: 1.5),
+              ),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                if (!isMe && m.pengirim.isNotEmpty) ...[
+                  Text(m.pengirim, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: _biru)),
+                  const SizedBox(height: 4),
+                ],
+                if (foto != null && foto.isNotEmpty) ...[
+                  GestureDetector(
+                    onTap: () => _lihatFoto(foto),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(12),
+                      child: ConstrainedBox(constraints: const BoxConstraints(maxHeight: 220, minWidth: 160), child: Image.memory(foto, fit: BoxFit.cover, gaplessPlayback: true)),
+                    ),
+                  ),
+                  if (m.pesan.isNotEmpty && m.pesan != 'Foto') const SizedBox(height: 6),
+                ],
+                if (m.pesan.isNotEmpty && !(foto != null && m.pesan == 'Foto'))
+                  Text(m.pesan, style: TextStyle(fontSize: 14, height: 1.3, color: isMe ? Colors.white : _gelap)),
+              ]),
+            ),
+            const SizedBox(height: 4),
+            Row(mainAxisSize: MainAxisSize.min, children: [
+              Text(_jam(m.waktu), style: const TextStyle(fontSize: 11, color: Color(0xFF94A3B8))),
+              if (isMe) ...[
+                const SizedBox(width: 4),
+                Icon(m.dibaca ? Icons.done_all_rounded : Icons.done_rounded, size: 14, color: m.dibaca ? const Color(0xFF3B82F6) : const Color(0xFF94A3B8)),
+              ],
+            ]),
           ]),
-        ]),
+        ),
       ),
     );
   }
 
-  Widget _kotakKirim() => SafeArea(
-        top: false,
-        child: Container(
-          color: Colors.white,
-          padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
-          child: Row(children: [
-            Expanded(
-              child: TextField(
-                controller: _input,
-                minLines: 1,
-                maxLines: 4,
-                maxLength: 2000,
-                textCapitalization: TextCapitalization.sentences,
-                decoration: InputDecoration(
-                  hintText: 'Tulis pesan…', counterText: '', filled: true, fillColor: const Color(0xFFF1F5F9),
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(22), borderSide: BorderSide.none),
+  Widget _kotakKirim() => Container(
+        padding: EdgeInsets.fromLTRB(16, 10, 16, MediaQuery.of(context).padding.bottom + 10),
+        decoration: const BoxDecoration(color: Colors.white, border: Border(top: BorderSide(color: Color(0xFFF1F5F9)))),
+        child: Row(children: [
+          Expanded(
+            child: Container(
+              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: _biru, width: 1.5)),
+              child: Row(children: [
+                Expanded(
+                  child: TextField(
+                    controller: _input,
+                    maxLength: 2000,
+                    minLines: 1,
+                    maxLines: 4,
+                    textCapitalization: TextCapitalization.sentences,
+                    style: const TextStyle(fontSize: 14, color: _gelap),
+                    decoration: const InputDecoration(
+                      hintText: 'Ketik disini', counterText: '',
+                      hintStyle: TextStyle(fontSize: 14, color: Color(0xFF94A3B8)),
+                      border: InputBorder.none,
+                      contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                    ),
+                  ),
                 ),
-              ),
+                IconButton(icon: const Icon(Icons.photo_library_outlined, color: _biru, size: 22), tooltip: 'Pilih dari Galeri', onPressed: _sending ? null : () => _kirimFoto(ImageSource.gallery)),
+                IconButton(icon: const Icon(Icons.camera_alt_outlined, color: _biru, size: 22), tooltip: 'Ambil Foto Kamera', onPressed: _sending ? null : () => _kirimFoto(ImageSource.camera)),
+              ]),
             ),
-            const SizedBox(width: 6),
-            IconButton.filled(
-              onPressed: _sending ? null : _kirim,
-              style: IconButton.styleFrom(backgroundColor: KesUi.biru),
-              icon: _sending ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : const Icon(Icons.send_rounded, color: Colors.white),
+          ),
+          const SizedBox(width: 8),
+          GestureDetector(
+            onTap: _sending ? null : () => _kirim(),
+            child: Container(
+              width: 44, height: 44,
+              decoration: const BoxDecoration(color: _biru, shape: BoxShape.circle),
+              child: _sending
+                  ? const Padding(padding: EdgeInsets.all(12), child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                  : const Icon(Icons.send_rounded, color: Colors.white, size: 20),
             ),
-          ]),
-        ),
+          ),
+        ]),
       );
 
-  Widget _tertutup() => const SafeArea(
-        top: false,
-        child: Padding(padding: EdgeInsets.all(14), child: Text('Kunjungan sudah selesai. Chat hanya bisa dibaca.', textAlign: TextAlign.center, style: TextStyle(color: KesUi.abu))),
+  Widget _terkunci() => Container(
+        padding: EdgeInsets.fromLTRB(16, 14, 16, MediaQuery.of(context).padding.bottom + 14),
+        decoration: const BoxDecoration(color: Color(0xFFF8FAFC), border: Border(top: BorderSide(color: Color(0xFFE2E8F0)))),
+        child: Row(children: [
+          const Icon(Icons.lock_outline_rounded, color: _abu, size: 20),
+          const SizedBox(width: 10),
+          Expanded(child: Text('Kunjungan sudah selesai. Chat hanya bisa dibaca.', style: TextStyle(fontSize: 13, color: Colors.grey.shade600, fontWeight: FontWeight.w500))),
+        ]),
       );
 }

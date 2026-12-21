@@ -545,7 +545,7 @@ export class KesehatanService {
       [user.sub, id],
     );
     const rows = await this.ds.query(
-      `SELECT m.id, m.sender_id = $2 AS "milikSaya", p.full_name AS pengirim, m.message AS pesan, m.created_at AS waktu, m.read_at AS dibaca
+      `SELECT m.id, m.sender_id = $2 AS "milikSaya", p.full_name AS pengirim, m.message AS pesan, m.attachment_url AS foto, m.created_at AS waktu, m.read_at AS dibaca
        FROM health_visit_messages m LEFT JOIN user_profiles p ON p.user_id = m.sender_id
        WHERE m.visit_id = $1 AND m.id > $3 ORDER BY m.id LIMIT 500`,
       [id, user.sub, setelah],
@@ -558,18 +558,21 @@ export class KesehatanService {
     };
   }
 
-  async kirimPesan(user: Pelaku, id: number, teks: string) {
+  async kirimPesan(user: Pelaku, id: number, teks: string, foto?: string | null) {
     const { v, pihak, lawan } = await this.pesertaChat(user, id);
-    const pesan = (teks || '').trim();
+    const lampiran = (foto || '').trim() || null;
+    if (lampiran && !/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(lampiran)) throw new BadRequestException('Foto tidak valid.');
+    if (lampiran && lampiran.length > 3_000_000) throw new BadRequestException('Foto terlalu besar.');
+    const pesan = (teks || '').trim() || (lampiran ? 'Foto' : '');
     if (!pesan) throw new BadRequestException('Pesan kosong.');
     if (pesan.length > 2000) throw new BadRequestException('Pesan terlalu panjang (maks. 2000 huruf).');
     if (!canSeeKontak(pihak, v.status)) throw new ConflictException(`Chat sudah ditutup karena kunjungan ${VISIT_STATUS_LABEL[v.status].toLowerCase()}.`);
     const ins = await this.ds.query(
-      `INSERT INTO health_visit_messages (visit_id, sender_id, message) VALUES ($1, $2, $3) RETURNING id, created_at AS waktu`,
-      [id, user.sub, pesan],
+      `INSERT INTO health_visit_messages (visit_id, sender_id, message, attachment_url) VALUES ($1, $2, $3, $4) RETURNING id, created_at AS waktu`,
+      [id, user.sub, pesan, lampiran],
     );
     const nama = (pihak === 'ROMO' ? v.romo_name : v.dokter_name) || (pihak === 'ROMO' ? 'Romo' : 'Dokter');
-    const cuplikan = pesan.length > 120 ? `${pesan.slice(0, 117)}…` : pesan;
+    const cuplikan = lampiran && pesan === 'Foto' ? '📷 Foto' : pesan.length > 120 ? `${pesan.slice(0, 117)}…` : pesan;
     // Satu pemberitahuan per percakapan yang belum dibaca (diperbarui), bukan satu per pesan.
     const ada = rowsOf(await this.ds.query(
       `UPDATE notifications SET body = $3, created_at = now() WHERE id = (

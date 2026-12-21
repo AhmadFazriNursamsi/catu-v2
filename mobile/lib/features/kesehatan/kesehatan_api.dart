@@ -107,14 +107,16 @@ class PesanKunjungan {
   final bool milikSaya;
   final String pengirim;
   final String pesan;
+  final String? foto; // data URL gambar, seperti lampiran chat pelayanan
   final DateTime waktu;
   final bool dibaca;
-  const PesanKunjungan({required this.id, required this.milikSaya, required this.pengirim, required this.pesan, required this.waktu, required this.dibaca});
+  const PesanKunjungan({required this.id, required this.milikSaya, required this.pengirim, required this.pesan, this.foto, required this.waktu, required this.dibaca});
   factory PesanKunjungan.fromJson(Map<String, dynamic> j) => PesanKunjungan(
         id: int.tryParse('${j['id']}') ?? 0,
         milikSaya: j['milikSaya'] == true,
         pengirim: '${j['pengirim'] ?? ''}',
         pesan: '${j['pesan'] ?? ''}',
+        foto: (j['foto'] ?? '').toString().isEmpty ? null : j['foto'].toString(),
         waktu: DateTime.tryParse('${j['waktu']}')?.toLocal() ?? DateTime.now(),
         dibaca: j['dibaca'] != null,
       );
@@ -184,8 +186,10 @@ class KesehatanApi {
       (b) => ChatKunjungan(b['bisaKirim'] == true, b['lawan']?.toString(), (b['data'] as List).map((e) => PesanKunjungan.fromJson(Map<String, dynamic>.from(e))).toList()),
       'Gagal memuat pesan.');
 
-  static Future<KesehatanResult<void>> kirimPesan(int id, String pesan) =>
-      _call(() => http.post(_u('/kunjungan/$id/pesan'), headers: _json, body: jsonEncode({'pesan': pesan})), (_) {}, 'Pesan gagal terkirim.');
+  static Future<KesehatanResult<void>> kirimPesan(int id, String pesan, {String? foto}) => _call(
+      () => http.post(_u('/kunjungan/$id/pesan'), headers: _json, body: jsonEncode({'pesan': pesan, if (foto != null) 'foto': foto})),
+      (_) {},
+      'Pesan gagal terkirim.');
 
   static Future<KesehatanResult<void>> aksi(int id, String aksi) =>
       _call(() => http.post(_u('/kunjungan/$id/$aksi'), headers: _json, body: '{}'), (_) {}, 'Gagal menyimpan.');

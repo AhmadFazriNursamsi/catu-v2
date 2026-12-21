@@ -87,6 +87,7 @@ describeDb('Layanan Kesehatan Romo v1 (PostgreSQL sungguhan)', () => {
     await svc.kirimPesan(as(romo), id, 'Dok, saya di kamar lantai 2');
     await svc.kirimPesan(as(romo), id, 'Pintu samping terbuka');
     await svc.kirimPesan(as(dA), id, 'Baik Romo, saya datang jam 9');
+    await expect(svc.kirimPesan(as(romo), id, '', 'data:text/html;base64,PGI+')).rejects.toThrow(/Foto tidak valid/);
     await expect(svc.daftarPesan(as(pengurus), id)).rejects.toThrow(ForbiddenException);
     await expect(svc.kirimPesan(as(dGigi), id, 'halo')).rejects.toThrow(ForbiddenException);
     const chatDokter = await svc.daftarPesan(as(dA), id);
@@ -95,6 +96,9 @@ describeDb('Layanan Kesehatan Romo v1 (PostgreSQL sungguhan)', () => {
     // Dua pesan Romo = satu pemberitahuan chat untuk dokter (diperbarui), sudah terbaca saat chat dibuka.
     const nChat = await ds.query(`SELECT is_read, body FROM notifications WHERE user_id = $1 AND health_visit_id = $2 AND type = 'HEALTH_CHAT_MESSAGE'`, [dA.id, id]);
     expect(nChat).toEqual([{ is_read: true, body: 'Pintu samping terbuka' }]);
+    await svc.kirimPesan(as(romo), id, '', 'data:image/jpeg;base64,/9j/AA==');
+    const akhir = (await svc.daftarPesan(as(dA), id)).data.at(-1);
+    expect(akhir).toMatchObject({ pesan: 'Foto', foto: 'data:image/jpeg;base64,/9j/AA==' });
     expect((await notif(romo.id, id)).map((n) => n.type)).toEqual(['HEALTH_VISIT_ACCEPTED']);
     expect((await notif(pengurus.id, id))).toHaveLength(2);
 
@@ -104,7 +108,7 @@ describeDb('Layanan Kesehatan Romo v1 (PostgreSQL sungguhan)', () => {
     await svc.selesaikanKunjungan(as(dA), id);
     expect((await svc.detailKunjungan(as(romo), id)).data).toMatchObject({ status: 'DONE', chat: { ada: true, bisaKirim: false } });
     await expect(svc.kirimPesan(as(romo), id, 'Terima kasih')).rejects.toThrow(/ditutup/);
-    expect((await svc.daftarPesan(as(romo), id)).data).toHaveLength(3);
+    expect((await svc.daftarPesan(as(romo), id)).data).toHaveLength(4);
   });
 
   it('dua dokter menekan Terima bersamaan: tepat satu berhasil (10 percobaan)', async () => {
