@@ -14,6 +14,7 @@ import '../news/public_news_screen.dart';
 import '../profile/main_menu_screen.dart';
 import '../notifications/notification_screen.dart';
 import '../admin/romo_approval_screen.dart';
+import '../kesehatan/kartu_kesehatan_romo.dart';
 import '../../core/services/api_service.dart';
 import 'widgets/home_greeting.dart';
 import '../orders/widgets/reschedule_widgets.dart' show ServiceStatusPill;
@@ -658,6 +659,8 @@ class _RomoDashboardViewState extends State<RomoDashboardView> {
                     ),
                   ),
                 ),
+
+              KartuKesehatanRomo(user: widget.user),
 
               // ── 4. Section 1: Jadwal Pelayanan Hari Ini ──
               Padding(

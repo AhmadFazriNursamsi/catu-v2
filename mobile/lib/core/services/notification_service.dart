@@ -14,6 +14,7 @@ import '../../features/chat/chat_screen.dart';
 import '../../features/chat/chat_list_screen.dart';
 import '../../features/notifications/notification_screen.dart';
 import '../../features/admin/approval_history_screen.dart';
+import '../../features/kesehatan/kesehatan_routes.dart';
 import 'notification_item.dart';
 import 'order_notification_router.dart';
 export 'notification_item.dart';
@@ -203,6 +204,12 @@ class NotificationService {
             ),
           );
         }
+        await syncBadgeCount(userId: currentUserId, role: role);
+        return;
+      }
+
+      // 🩺 Layanan Kesehatan Romo -> detail permintaan kunjungan / halaman Dokter Relawan
+      if (await bukaPemberitahuanKesehatan(navState, type, data['healthVisitId'], userMap ?? {})) {
         await syncBadgeCount(userId: currentUserId, role: role);
         return;
       }
@@ -719,6 +726,7 @@ class NotificationService {
             itemId: int.tryParse('${r['itemId'] ?? ''}'),
             itemTitle: r['itemTitle'],
             orderNumber: r['orderNumber'] ?? r['order_number'],
+            healthVisitId: int.tryParse('${r['healthVisitId'] ?? ''}'),
           );
         }
       } catch (e) {

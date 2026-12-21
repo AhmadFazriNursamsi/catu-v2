@@ -8,6 +8,7 @@ import '../orders/order_detail_screen.dart';
 import '../admin/approval_history_screen.dart';
 import '../chat/chat_screen.dart';
 import '../chat/chat_list_screen.dart';
+import '../kesehatan/kesehatan_routes.dart';
 
 class NotificationScreen extends StatefulWidget {
   final String role; // 'UMAT', 'ROMO_ORDO', 'ROMO_PAROKI', 'PENGURUS'
@@ -248,6 +249,15 @@ class _NotificationScreenState extends State<NotificationScreen> {
         return const Color(0xFF0284C7);
       case 'CHAT_MESSAGE':
         return const Color(0xFF25D366);
+      case 'HEALTH_VISIT_REQUEST':
+      case 'HEALTH_VISIT_ACCEPTED':
+      case 'HEALTH_VISIT_DONE':
+      case 'DOCTOR_APPROVED':
+        return const Color(0xFF059669);
+      case 'HEALTH_VISIT_FAILED':
+      case 'HEALTH_VISIT_CANCELLED':
+      case 'DOCTOR_REJECTED':
+        return const Color(0xFFDC2626);
       default:
         return const Color(0xFF1E3A8A);
     }
@@ -255,6 +265,8 @@ class _NotificationScreenState extends State<NotificationScreen> {
 
   IconData _typeIcon(String type, String? category) {
     if (type == 'CHAT_MESSAGE') return Icons.chat_rounded;
+    if (type.startsWith('HEALTH_')) return Icons.medical_services_rounded;
+    if (type.startsWith('DOCTOR_')) return Icons.health_and_safety_rounded;
     if (type == 'ACCOUNT_APPROVED') return Icons.verified_user_rounded;
     if (type == 'ACCOUNT_REJECTED') return Icons.gpp_bad_rounded;
     if (type == 'NEW_REQUEST' || type == 'NEW_ORDER_MONITOR' || type == 'NEW_ORDER_KOORDINATOR' || type == 'NEW_ORDER_ROMO') {
@@ -609,6 +621,8 @@ class _NotificationScreenState extends State<NotificationScreen> {
               setState(() => item.isRead = true);
               final remaining = _allItems.where((n) => !n.isRead).length;
               NotificationService.updateBadgeCount(remaining);
+              if (await bukaPemberitahuanKesehatan(Navigator.of(context), item.type, item.healthVisitId, widget.user)) return;
+              if (!mounted) return;
               // 0. Check if chat message notification
               if (item.type == 'CHAT_MESSAGE') {
                 int? orderId;

@@ -1,0 +1,181 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'kesehatan_api.dart';
+import 'kesehatan_ui.dart';
+import 'kunjungan_detail_screen.dart';
+
+/// Romo meminta dokter relawan datang ke pastoran. Pilihan keahlian hanya yang punya dokter aktif di wilayahnya (BR-04).
+class MintaKunjunganScreen extends StatefulWidget {
+  final Map<String, dynamic> user;
+  const MintaKunjunganScreen({super.key, required this.user});
+
+  @override
+  State<MintaKunjunganScreen> createState() => _MintaKunjunganScreenState();
+}
+
+class _MintaKunjunganScreenState extends State<MintaKunjunganScreen> {
+  bool _loading = true;
+  bool _sending = false;
+  String? _error;
+  List<Keahlian> _tersedia = [];
+  int? _keahlianId;
+  DateTime? _tanggal;
+  TimeOfDay? _jam;
+  final _keluhan = TextEditingController();
+  final _alamat = TextEditingController();
+
+  bool get _ordo => '${widget.user['roleCode'] ?? widget.user['role_code'] ?? ''}'.toUpperCase() == 'ROMO_ORDO';
+
+  @override
+  void initState() {
+    super.initState();
+    _alamat.text = '${widget.user['address'] ?? ''}'.trim();
+    _muat();
+  }
+
+  @override
+  void dispose() {
+    _keluhan.dispose();
+    _alamat.dispose();
+    super.dispose();
+  }
+
+  Future<void> _muat() async {
+    setState(() { _loading = true; _error = null; });
+    final r = await KesehatanApi.keahlianTersedia();
+    if (!mounted) return;
+    setState(() {
+      _loading = false;
+      if (!r.ok) { _error = r.message; return; }
+      _tersedia = r.data ?? [];
+      if (_tersedia.length == 1) _keahlianId = _tersedia.first.id;
+    });
+  }
+
+  Future<void> _pilihTanggal() async {
+    final now = DateTime.now();
+    final t = await showDatePicker(context: context, initialDate: _tanggal ?? now, firstDate: DateTime(now.year, now.month, now.day), lastDate: now.add(const Duration(days: 60)), helpText: 'Tanggal kunjungan');
+    if (t != null) setState(() => _tanggal = t);
+  }
+
+  Future<void> _pilihJam() async {
+    final t = await showTimePicker(context: context, initialTime: _jam ?? const TimeOfDay(hour: 9, minute: 0), helpText: 'Jam kunjungan');
+    if (t != null) setState(() => _jam = t);
+  }
+
+  Future<void> _kirim() async {
+    if (_keahlianId == null) return KesUi.pesan(context, 'Pilih keahlian dokter yang dibutuhkan.', gagal: true);
+    if (_keluhan.text.trim().length < 5) return KesUi.pesan(context, 'Tuliskan keluhan singkat.', gagal: true);
+    if (_tanggal == null || _jam == null) return KesUi.pesan(context, 'Pilih tanggal dan jam kunjungan.', gagal: true);
+    if (_alamat.text.trim().length < 5) return KesUi.pesan(context, 'Isi alamat kunjungan.', gagal: true);
+    setState(() => _sending = true);
+    final jam = '${_jam!.hour.toString().padLeft(2, '0')}:${_jam!.minute.toString().padLeft(2, '0')}';
+    final r = await KesehatanApi.buatKunjungan(keahlianId: _keahlianId!, keluhan: _keluhan.text.trim(), tanggal: KesUi.ymd(_tanggal!), jam: jam, alamat: _alamat.text.trim());
+    if (!mounted) return;
+    setState(() => _sending = false);
+    if (!r.ok) return KesUi.pesan(context, r.message, gagal: true);
+    KesUi.pesan(context, 'Permintaan terkirim ke dokter relawan.');
+    Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => KunjunganDetailScreen(id: r.data!)));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: KesUi.latar,
+      appBar: KesUi.appBar('Minta Kunjungan Dokter'),
+      body: _loading
+          ? const Center(child: CircularProgressIndicator())
+          : _error != null
+              ? Center(child: Padding(padding: const EdgeInsets.all(24), child: Column(mainAxisSize: MainAxisSize.min, children: [Text(_error!, textAlign: TextAlign.center), const SizedBox(height: 12), ElevatedButton(onPressed: _muat, child: const Text('Coba lagi'))])))
+              : ListView(padding: const EdgeInsets.all(16), children: [
+                  KesUi.catatanDarurat(),
+                  const SizedBox(height: 12),
+                  if (_tersedia.isEmpty) _kosong() else ..._form(),
+                ]),
+    );
+  }
+
+  Widget _kosong() => KesUi.kartu(
+        child: Column(children: [
+          const Icon(Icons.person_search_rounded, size: 40, color: KesUi.abu),
+          const SizedBox(height: 8),
+          Text('Belum ada dokter relawan terverifikasi di ${_ordo ? 'kota' : 'paroki'} Romo.', textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w700, color: KesUi.teks)),
+          const SizedBox(height: 6),
+          const Text('Ajak umat yang berprofesi dokter untuk mendaftar lewat menu Dokter Relawan di aplikasi CATU.', textAlign: TextAlign.center, style: TextStyle(fontSize: 13, color: KesUi.abu)),
+        ]),
+      );
+
+  List<Widget> _form() => [
+        KesUi.kartu(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Text('Keahlian yang dibutuhkan', style: TextStyle(fontWeight: FontWeight.w800, color: KesUi.teks)),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: _tersedia.map((k) {
+                final dipilih = k.id == _keahlianId;
+                return ChoiceChip(
+                  selected: dipilih,
+                  selectedColor: KesUi.biru,
+                  labelStyle: TextStyle(color: dipilih ? Colors.white : KesUi.teks, fontWeight: FontWeight.w600),
+                  label: Text('${k.nama} · ${k.jumlahDokter}'),
+                  onSelected: (_) => setState(() => _keahlianId = k.id),
+                );
+              }).toList(),
+            ),
+            const SizedBox(height: 6),
+            Text('Angka = jumlah dokter relawan di ${_ordo ? 'kota' : 'paroki'} Romo. Hanya mereka yang diberi tahu.', style: const TextStyle(fontSize: 12, color: KesUi.abu)),
+          ]),
+        ),
+        const SizedBox(height: 12),
+        KesUi.kartu(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Text('Keluhan', style: TextStyle(fontWeight: FontWeight.w800, color: KesUi.teks)),
+            const SizedBox(height: 8),
+            TextField(
+              controller: _keluhan,
+              maxLines: 4,
+              inputFormatters: [LengthLimitingTextInputFormatter(1000)],
+              decoration: InputDecoration(hintText: 'Mis. demam sejak 2 hari, badan lemas', border: OutlineInputBorder(borderRadius: BorderRadius.circular(12))),
+            ),
+            const SizedBox(height: 6),
+            const Row(children: [
+              Icon(Icons.lock_rounded, size: 14, color: KesUi.abu),
+              SizedBox(width: 6),
+              Expanded(child: Text('Hanya dibaca dokter yang menerima permintaan Romo.', style: TextStyle(fontSize: 12, color: KesUi.abu))),
+            ]),
+          ]),
+        ),
+        const SizedBox(height: 12),
+        KesUi.kartu(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Text('Waktu & tempat kunjungan', style: TextStyle(fontWeight: FontWeight.w800, color: KesUi.teks)),
+            const SizedBox(height: 8),
+            Row(children: [
+              Expanded(child: OutlinedButton.icon(onPressed: _pilihTanggal, icon: const Icon(Icons.event_rounded, size: 18), label: Text(_tanggal == null ? 'Pilih tanggal' : '${_tanggal!.day}/${_tanggal!.month}/${_tanggal!.year}'))),
+              const SizedBox(width: 8),
+              Expanded(child: OutlinedButton.icon(onPressed: _pilihJam, icon: const Icon(Icons.schedule_rounded, size: 18), label: Text(_jam == null ? 'Pilih jam' : _jam!.format(context)))),
+            ]),
+            const SizedBox(height: 10),
+            TextField(
+              controller: _alamat,
+              maxLines: 2,
+              inputFormatters: [LengthLimitingTextInputFormatter(500)],
+              decoration: InputDecoration(labelText: 'Alamat (pastoran)', border: OutlineInputBorder(borderRadius: BorderRadius.circular(12))),
+            ),
+          ]),
+        ),
+        const SizedBox(height: 16),
+        SizedBox(
+          width: double.infinity,
+          child: ElevatedButton.icon(
+            onPressed: _sending ? null : _kirim,
+            icon: const Icon(Icons.send_rounded),
+            label: Text(_sending ? 'Mengirim…' : 'Kirim Permintaan', style: const TextStyle(fontWeight: FontWeight.w800)),
+            style: ElevatedButton.styleFrom(backgroundColor: KesUi.biru, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 15), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+          ),
+        ),
+        const SizedBox(height: 24),
+      ];
+}

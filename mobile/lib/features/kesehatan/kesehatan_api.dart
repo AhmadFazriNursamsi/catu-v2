@@ -1,0 +1,158 @@
+import 'dart:convert';
+import '../../core/services/api_service.dart';
+import '../../core/services/auth_http.dart' as http;
+
+/// Hasil panggilan API: [ok] + pesan dari server (sudah dalam bahasa Indonesia) atau data.
+class KesehatanResult<T> {
+  final bool ok;
+  final String message;
+  final T? data;
+  const KesehatanResult(this.ok, this.message, [this.data]);
+}
+
+class Keahlian {
+  final int id;
+  final String nama;
+  final String jenis;
+  final int jumlahDokter;
+  const Keahlian({required this.id, required this.nama, required this.jenis, this.jumlahDokter = 0});
+  factory Keahlian.fromJson(Map<String, dynamic> j) => Keahlian(
+        id: int.tryParse('${j['id']}') ?? 0,
+        nama: '${j['nama'] ?? ''}',
+        jenis: '${j['jenis'] ?? ''}',
+        jumlahDokter: int.tryParse('${j['jumlahDokter'] ?? 0}') ?? 0,
+      );
+}
+
+class ProfilDokter {
+  final int keahlianId;
+  final String keahlianNama;
+  final String strNumber;
+  final String lokasiDinas;
+  final String status; // PENDING / APPROVED / REJECTED
+  final String? alasanDitolak;
+  const ProfilDokter({required this.keahlianId, required this.keahlianNama, required this.strNumber, required this.lokasiDinas, required this.status, this.alasanDitolak});
+  factory ProfilDokter.fromJson(Map<String, dynamic> j) => ProfilDokter(
+        keahlianId: int.tryParse('${j['keahlianId']}') ?? 0,
+        keahlianNama: '${j['keahlianNama'] ?? ''}',
+        strNumber: '${j['strNumber'] ?? ''}',
+        lokasiDinas: '${j['lokasiDinas'] ?? ''}',
+        status: '${j['status'] ?? 'PENDING'}',
+        alasanDitolak: j['alasanDitolak']?.toString(),
+      );
+}
+
+class Kunjungan {
+  final int id;
+  final String status;
+  final String statusLabel;
+  final String sebagai; // ROMO / DOKTER_PENERIMA / DOKTER_CALON / PENGURUS
+  final String keahlian;
+  final String tanggal; // YYYY-MM-DD
+  final String jam; // HH:MM
+  final String? alamat;
+  final String? keluhan;
+  final String? romoNama;
+  final String? romoTempat;
+  final String? romoTelepon;
+  final String? dokterNama;
+  final String? dokterKeahlian;
+  final String? dokterLokasi;
+  final String? dokterTelepon;
+  final bool bisaTerima;
+  final bool bisaSelesaikan;
+  final bool bisaBatalkan;
+
+  const Kunjungan({
+    required this.id, required this.status, required this.statusLabel, required this.sebagai, required this.keahlian,
+    required this.tanggal, required this.jam, this.alamat, this.keluhan, this.romoNama, this.romoTempat, this.romoTelepon,
+    this.dokterNama, this.dokterKeahlian, this.dokterLokasi, this.dokterTelepon,
+    this.bisaTerima = false, this.bisaSelesaikan = false, this.bisaBatalkan = false,
+  });
+
+  bool get terbuka => status == 'PENDING' || status == 'CONFIRMED' || status == 'IN_PROGRESS';
+
+  factory Kunjungan.fromJson(Map<String, dynamic> j) {
+    final romo = (j['romo'] as Map?)?.cast<String, dynamic>() ?? {};
+    final dokter = (j['dokter'] as Map?)?.cast<String, dynamic>();
+    final aksi = (j['aksi'] as Map?)?.cast<String, dynamic>() ?? {};
+    String? s(dynamic v) => v == null || '$v'.isEmpty ? null : '$v';
+    return Kunjungan(
+      id: int.tryParse('${j['id']}') ?? 0,
+      status: '${j['status'] ?? ''}',
+      statusLabel: '${j['statusLabel'] ?? ''}',
+      sebagai: '${j['sebagai'] ?? ''}',
+      keahlian: '${j['keahlian'] ?? ''}',
+      tanggal: '${j['tanggal'] ?? ''}',
+      jam: '${j['jam'] ?? ''}',
+      alamat: s(j['alamat']),
+      keluhan: s(j['keluhan']),
+      romoNama: s(romo['nama']),
+      romoTempat: s(romo['paroki']) ?? s(romo['kota']),
+      romoTelepon: s(romo['telepon']),
+      dokterNama: s(dokter?['nama']),
+      dokterKeahlian: s(dokter?['keahlian']),
+      dokterLokasi: s(dokter?['lokasiDinas']),
+      dokterTelepon: s(dokter?['telepon']),
+      bisaTerima: aksi['terima'] == true,
+      bisaSelesaikan: aksi['selesaikan'] == true,
+      bisaBatalkan: aksi['batalkan'] == true,
+    );
+  }
+}
+
+/// Panggilan /kesehatan. Token & penanganan sesi berakhir (401) diurus auth_http.
+class KesehatanApi {
+  static Uri _u(String path) => Uri.parse('${ApiService.baseUrl}/kesehatan$path');
+  static const _json = {'Content-Type': 'application/json'};
+  static const _timeout = Duration(seconds: 20);
+
+  static String _pesan(String body, String fallback) {
+    try {
+      final m = jsonDecode(body)['message'];
+      if (m is List) return m.join(', ');
+      if (m != null && '$m'.isNotEmpty) return '$m';
+    } catch (_) {}
+    return fallback;
+  }
+
+  static Future<KesehatanResult<T>> _call<T>(Future<http.Response> Function() req, T Function(dynamic) parse, String gagal) async {
+    try {
+      final res = await req().timeout(_timeout);
+      if (res.statusCode >= 200 && res.statusCode < 300) {
+        final body = res.body.isEmpty ? null : jsonDecode(res.body);
+        return KesehatanResult(true, _pesan(res.body, 'Berhasil.'), parse(body));
+      }
+      return KesehatanResult(false, _pesan(res.body, gagal));
+    } catch (_) {
+      return KesehatanResult(false, 'Tidak dapat terhubung ke server. Periksa internet Anda lalu coba lagi.');
+    }
+  }
+
+  static Future<KesehatanResult<List<Keahlian>>> keahlian() => _call(
+      () => http.get(_u('/keahlian')), (b) => (b as List).map((e) => Keahlian.fromJson(Map<String, dynamic>.from(e))).toList(), 'Gagal memuat keahlian.');
+
+  static Future<KesehatanResult<ProfilDokter?>> profilSaya() => _call(
+      () => http.get(_u('/dokter/saya')), (b) => b?['data'] == null ? null : ProfilDokter.fromJson(Map<String, dynamic>.from(b['data'])), 'Gagal memuat data dokter.');
+
+  static Future<KesehatanResult<void>> simpanProfil({required int keahlianId, required String str, required String lokasi}) => _call(
+      () => http.put(_u('/dokter/saya'), headers: _json, body: jsonEncode({'keahlianId': keahlianId, 'strNumber': str, 'lokasiDinas': lokasi})), (_) {}, 'Gagal menyimpan.');
+
+  static Future<KesehatanResult<void>> hapusProfil() => _call(() => http.delete(_u('/dokter/saya')), (_) {}, 'Gagal menyimpan.');
+
+  static Future<KesehatanResult<List<Keahlian>>> keahlianTersedia() => _call(() => http.get(_u('/kunjungan/keahlian-tersedia')),
+      (b) => (b['data'] as List).map((e) => Keahlian.fromJson(Map<String, dynamic>.from(e))).toList(), 'Gagal memuat keahlian.');
+
+  static Future<KesehatanResult<int>> buatKunjungan({required int keahlianId, required String keluhan, required String tanggal, required String jam, required String alamat}) => _call(
+      () => http.post(_u('/kunjungan'), headers: _json, body: jsonEncode({'keahlianId': keahlianId, 'keluhan': keluhan, 'tanggal': tanggal, 'jam': jam, 'alamat': alamat})),
+      (b) => int.tryParse('${b['id']}') ?? 0, 'Gagal mengirim permintaan.');
+
+  static Future<KesehatanResult<List<Kunjungan>>> daftar() => _call(() => http.get(_u('/kunjungan')),
+      (b) => (b['data'] as List).map((e) => Kunjungan.fromJson(Map<String, dynamic>.from(e))).toList(), 'Gagal memuat permintaan.');
+
+  static Future<KesehatanResult<Kunjungan>> detail(int id) =>
+      _call(() => http.get(_u('/kunjungan/$id')), (b) => Kunjungan.fromJson(Map<String, dynamic>.from(b['data'])), 'Gagal memuat detail.');
+
+  static Future<KesehatanResult<void>> aksi(int id, String aksi) =>
+      _call(() => http.post(_u('/kunjungan/$id/$aksi'), headers: _json, body: '{}'), (_) {}, 'Gagal menyimpan.');
+}
