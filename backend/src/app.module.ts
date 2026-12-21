@@ -26,6 +26,7 @@ import { ApkModule } from './modules/apk/apk.module';
 import { LoginLinkModule } from './modules/login-link/login-link.module';
 import { AccountModule } from './modules/account/account.module';
 import { PendatangVisitsModule } from './modules/pendatang-visits/pendatang-visits.module';
+import { KesehatanModule } from './modules/kesehatan/kesehatan.module';
 import { LegalModule } from './modules/legal/legal.module';
 import { ActivityLogsModule } from './modules/activity-logs/activity-logs.module';
 import { BackupsModule } from './modules/backups/backups.module';
@@ -88,6 +89,7 @@ import { HttpLoggerMiddleware } from './logger.middleware';
     LoginLinkModule,
     AccountModule,
     PendatangVisitsModule,
+    KesehatanModule,
     LegalModule,
     ActivityLogsModule,
     BackupsModule,

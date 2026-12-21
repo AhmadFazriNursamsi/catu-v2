@@ -65,7 +65,8 @@ export class NotificationsService {
              COALESCE(n.chat_group_id, cg.id) as "groupId",
              n.title, n.body, n.type, n.is_read as "isRead", n.created_at as "createdAt",
              o.order_number as "orderNumber", sc.name as "categoryName",
-             o.status as "orderStatus", g.order_item_id as "itemId", oi.item_name as "itemTitle"
+             o.status as "orderStatus", g.order_item_id as "itemId", oi.item_name as "itemTitle",
+             n.health_visit_id as "healthVisitId"
       FROM notifications n
       LEFT JOIN chat_groups g ON g.id = n.chat_group_id
       LEFT JOIN order_items oi ON oi.id = g.order_item_id
