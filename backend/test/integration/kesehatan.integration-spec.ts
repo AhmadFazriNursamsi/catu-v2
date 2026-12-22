@@ -134,10 +134,19 @@ describeDb('Layanan Kesehatan Romo v1 (PostgreSQL sungguhan)', () => {
     const romo = await fx.user('ROMO_ORDO', { kotaId: t.kota2 });
     const dKota = await dokter(t.paroki1, umum, t.kota2);
     const dKotaLain = await dokter(t.paroki1, umum, t.kota1);
+    const pKota = await fx.user('PENGURUS_LINGKUNGAN', { parokiId: t.paroki1, kotaId: t.kota2 });
+    const pKotaLain = await fx.user('PENGURUS_LINGKUNGAN', { parokiId: t.paroki1, kotaId: t.kota1 });
+    await ds.query(`UPDATE user_profiles SET pengurus_position = 'Sekretaris' WHERE user_id = ANY($1)`, [[pKota.id, pKotaLain.id]]);
     await expect(svc.buatKunjungan(as(romo), { keahlianId: gigi, keluhan: 'Sakit gigi', tanggal: besok(), jam: '10:00', alamat: 'Biara' })).rejects.toThrow(/Belum ada dokter/);
     const ids = [(await svc.buatKunjungan(as(romo), { keahlianId: umum, keluhan: 'Pusing berat', tanggal: besok(), jam: '11:00', alamat: 'Biara' })).id];
     expect(await notif(dKota.id, ids[0])).toHaveLength(1);
     expect(await notif(dKotaLain.id, ids[0])).toHaveLength(0);
+    // Pengurus: Romo Ordo tanpa paroki → pengurus di kota yang sama ikut memantau, kota lain tidak.
+    expect((await notif(pKota.id, ids[0])).map((n) => n.type)).toEqual(['HEALTH_VISIT_MONITOR']);
+    expect(await notif(pKotaLain.id, ids[0])).toHaveLength(0);
+    expect((await svc.detailKunjungan(as(pKota), ids[0])).data.keluhan).toBeNull();
+    expect((await svc.daftarKunjungan(as(pKota))).data.map((v) => v.id)).toContain(ids[0]);
+    await expect(svc.detailKunjungan(as(pKotaLain), ids[0])).rejects.toThrow();
     // Masih menunggu dokter = belum selesai: tidak bisa minta lagi, sampai dibatalkan.
     await expect(svc.buatKunjungan(as(romo), { keahlianId: umum, keluhan: 'Pusing berat', tanggal: besok(), jam: '11:00', alamat: 'Biara' })).rejects.toThrow(/masih menunggu dokter/);
     await expect(svc.keahlianTersedia(as(romo))).rejects.toThrow(/masih menunggu dokter/);

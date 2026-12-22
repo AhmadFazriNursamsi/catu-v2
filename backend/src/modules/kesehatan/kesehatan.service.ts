@@ -357,7 +357,7 @@ export class KesehatanService {
       body: `${v.keahlian_nama} · ${jadwal}. Ketuk untuk melihat detail dan menerima.`,
     });
     // BR-09: pengurus lingkungan di paroki Romo (status saja).
-    await this.kirim(await this.pengurusParoki(v.paroki_id), id, {
+    await this.kirim(await this.pengurusWilayah(v.paroki_id, v.kabupaten_kota_id), id, {
       type: 'HEALTH_VISIT_MONITOR',
       title: `${v.romo_name || 'Romo'} meminta kunjungan dokter`,
       body: `Jadwal ${jadwal}. Status: menunggu dokter relawan.`,
@@ -365,17 +365,23 @@ export class KesehatanService {
     return { statusCode: 201, id, dokterDiberitahu: dokter.length };
   }
 
-  private async pengurusParoki(parokiId: number | null): Promise<number[]> {
-    if (!parokiId) return [];
+  /**
+   * BR-09: pengurus lingkungan yang memantau sebuah permintaan.
+   * Romo Paroki → pengurus di paroki itu; Romo Ordo (tanpa paroki) → pengurus di kota yang sama.
+   */
+  private async pengurusWilayah(parokiId: number | null, kotaId: number | null): Promise<number[]> {
+    if (!parokiId && !kotaId) return [];
     const rows = await this.ds.query(
       `SELECT u.id FROM auth_users u JOIN roles r ON r.id = u.role_id JOIN user_profiles p ON p.user_id = u.id
-       WHERE p.paroki_id = $1 AND ${AKTIF_SQL}
+       WHERE (($1::int IS NOT NULL AND p.paroki_id = $1::int) OR ($1::int IS NULL AND p.kabupaten_kota_id = $2::int))
+         AND ${AKTIF_SQL}
          AND (r.code = 'PENGURUS_LINGKUNGAN' OR (r.code = 'UMAT' AND COALESCE(TRIM(p.pengurus_position), '') <> ''))
          AND LOWER(COALESCE(p.pengurus_position, '')) NOT LIKE '%koordinator%'`,
-      [parokiId],
+      [parokiId, kotaId],
     );
     return rows.map((r: { id: number }) => Number(r.id));
   }
+
 
   private async visitRow(id: number): Promise<VisitRow> {
     const rows = await this.ds.query(`${VISIT_SELECT} WHERE v.id = $1`, [id]);
@@ -403,7 +409,7 @@ export class KesehatanService {
       const cocok = v.paroki_id ? Number(dok.paroki_id) === Number(v.paroki_id) : Number(dok.kabupaten_kota_id) === Number(v.kabupaten_kota_id);
       if (cocok) return 'DOKTER_CALON';
     }
-    if (v.paroki_id && (await this.pengurusParoki(v.paroki_id)).includes(Number(user.sub))) return 'PENGURUS';
+    if ((await this.pengurusWilayah(v.paroki_id, v.kabupaten_kota_id)).includes(Number(user.sub))) return 'PENGURUS';
     return null;
   }
 
@@ -472,14 +478,18 @@ export class KesehatanService {
       terbuka.forEach((v) => hasil.unshift(this.tampilkan(v, 'DOKTER_CALON', uid)));
     }
     const pengurus = await this.ds.query(
-      `SELECT p.paroki_id FROM auth_users u JOIN roles r ON r.id = u.role_id JOIN user_profiles p ON p.user_id = u.id
+      `SELECT p.paroki_id, p.kabupaten_kota_id FROM auth_users u JOIN roles r ON r.id = u.role_id JOIN user_profiles p ON p.user_id = u.id
        WHERE u.id = $1 AND (r.code = 'PENGURUS_LINGKUNGAN' OR (r.code = 'UMAT' AND COALESCE(TRIM(p.pengurus_position), '') <> ''))
          AND LOWER(COALESCE(p.pengurus_position, '')) NOT LIKE '%koordinator%'`,
       [uid],
     );
-    if (pengurus[0]?.paroki_id) {
+    if (pengurus[0]?.paroki_id || pengurus[0]?.kabupaten_kota_id) {
       const sudah = new Set(hasil.map((h) => h.id));
-      const rows: VisitRow[] = await this.ds.query(`${VISIT_SELECT} WHERE v.paroki_id = $1 ORDER BY v.created_at DESC LIMIT 100`, [pengurus[0].paroki_id]);
+      // Paroki sendiri + permintaan Romo Ordo (tanpa paroki) di kota pengurus.
+      const rows: VisitRow[] = await this.ds.query(
+        `${VISIT_SELECT} WHERE v.paroki_id = $1::int OR (v.paroki_id IS NULL AND v.kabupaten_kota_id = $2::int) ORDER BY v.created_at DESC LIMIT 100`,
+        [pengurus[0].paroki_id ?? null, pengurus[0].kabupaten_kota_id ?? null],
+      );
       rows.filter((v) => !sudah.has(Number(v.id))).forEach((v) => hasil.push(this.tampilkan(v, 'PENGURUS', uid)));
     }
     return { statusCode: 200, peran: dok ? 'DOKTER' : pengurus.length ? 'PENGURUS' : 'UMAT', data: hasil };
@@ -506,7 +516,7 @@ export class KesehatanService {
       title: `${baru.dokter_name || 'Dokter relawan'} akan datang`,
       body: `${baru.dokter_keahlian || baru.keahlian_nama} · ${jadwal}. Ketuk untuk melihat kontak dokter.`,
     });
-    await this.kirim(await this.pengurusParoki(baru.paroki_id), id, {
+    await this.kirim(await this.pengurusWilayah(baru.paroki_id, baru.kabupaten_kota_id), id, {
       type: 'HEALTH_VISIT_MONITOR',
       title: `${baru.romo_name || 'Romo'} sudah ditangani dokter`,
       body: `Dokter relawan akan datang ${jadwal}.`,
@@ -524,7 +534,7 @@ export class KesehatanService {
     if (v.visit_date > nowWib().date) throw new ConflictException('Kunjungan baru dapat diselesaikan pada atau setelah tanggal kunjungan.');
     await this.ds.query(`UPDATE health_visit_requests SET status = 'DONE', completed_at = now() WHERE id = $1 AND status IN ('CONFIRMED', 'IN_PROGRESS')`, [id]);
     await this.kirim([Number(v.romo_id)], id, { type: 'HEALTH_VISIT_DONE', title: 'Kunjungan dokter selesai', body: `${v.dokter_name || 'Dokter relawan'} menandai kunjungan selesai. Semoga lekas pulih, Romo.` });
-    await this.kirim(await this.pengurusParoki(v.paroki_id), id, { type: 'HEALTH_VISIT_MONITOR', title: `Kunjungan dokter untuk ${v.romo_name || 'Romo'} selesai`, body: 'Status: Telah Selesai.' });
+    await this.kirim(await this.pengurusWilayah(v.paroki_id, v.kabupaten_kota_id), id, { type: 'HEALTH_VISIT_MONITOR', title: `Kunjungan dokter untuk ${v.romo_name || 'Romo'} selesai`, body: 'Status: Telah Selesai.' });
     return { statusCode: 200, message: 'Kunjungan ditandai selesai. Terima kasih atas pelayanan Anda.' };
   }
 
@@ -536,7 +546,7 @@ export class KesehatanService {
     await this.ds.query(`UPDATE health_visit_requests SET status = 'CANCELLED', cancelled_at = now() WHERE id = $1 AND status IN ('PENDING', 'CONFIRMED')`, [id]);
     const pesan = { type: 'HEALTH_VISIT_CANCELLED', title: `${v.romo_name || 'Romo'} membatalkan permintaan kunjungan`, body: `Jadwal ${jadwalTeks(v.visit_date, v.visit_time)} dibatalkan.` };
     if (v.doctor_id) await this.kirim([Number(v.doctor_id)], id, pesan);
-    await this.kirim(await this.pengurusParoki(v.paroki_id), id, { ...pesan, type: 'HEALTH_VISIT_MONITOR' });
+    await this.kirim(await this.pengurusWilayah(v.paroki_id, v.kabupaten_kota_id), id, { ...pesan, type: 'HEALTH_VISIT_MONITOR' });
     return { statusCode: 200, message: 'Permintaan kunjungan dibatalkan.' };
   }
 
