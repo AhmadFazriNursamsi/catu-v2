@@ -265,7 +265,7 @@ export class KesehatanService {
   }
 
   /** Romo: wilayah pencarian dokter. Romo Paroki = satu paroki; Romo Ordo = satu kota. */
-  private async romoScope(uid: number) {
+  async romoScope(uid: number) {
     const r = await this.ds.query(
       `SELECT r.code AS role, p.paroki_id, p.kabupaten_kota_id, p.full_name, u.account_status, u.is_active
        FROM auth_users u JOIN roles r ON r.id = u.role_id LEFT JOIN user_profiles p ON p.user_id = u.id WHERE u.id = $1`,
@@ -369,7 +369,7 @@ export class KesehatanService {
    * BR-09: pengurus lingkungan yang memantau sebuah permintaan.
    * Romo Paroki → pengurus di paroki itu; Romo Ordo (tanpa paroki) → pengurus di kota yang sama.
    */
-  private async pengurusWilayah(parokiId: number | null, kotaId: number | null): Promise<number[]> {
+  async pengurusWilayah(parokiId: number | null, kotaId: number | null): Promise<number[]> {
     if (!parokiId && !kotaId) return [];
     const rows = await this.ds.query(
       `SELECT u.id FROM auth_users u JOIN roles r ON r.id = u.role_id JOIN user_profiles p ON p.user_id = u.id

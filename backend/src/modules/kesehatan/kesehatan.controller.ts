@@ -6,6 +6,7 @@ import { ADMIN_ROLES } from '../../common/access/role-groups';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { KesehatanService } from './kesehatan.service';
+import { KonsultasiService } from './konsultasi.service';
 
 class ProfilDokterDto {
   @IsInt() @Min(1) keahlianId!: number;
@@ -22,6 +23,12 @@ class KunjunganDto {
 }
 
 class PesanDto {
+  @IsOptional() @IsString() @MaxLength(2000) pesan?: string;
+  @IsOptional() @IsString() @MaxLength(3_000_000) foto?: string;
+}
+
+class MulaiKonsultasiDto {
+  @IsInt() @Min(1) dokterId!: number;
   @IsOptional() @IsString() @MaxLength(2000) pesan?: string;
   @IsOptional() @IsString() @MaxLength(3_000_000) foto?: string;
 }
@@ -46,7 +53,10 @@ const pelaku = (u: AuthUser) => ({ sub: Number(u.sub), roleCode: u.roleCode });
 @ApiBearerAuth('JWT-auth')
 @Controller('kesehatan')
 export class KesehatanController {
-  constructor(private readonly svc: KesehatanService) {}
+  constructor(
+    private readonly svc: KesehatanService,
+    private readonly konsultasi: KonsultasiService,
+  ) {}
 
   @Get('keahlian')
   @ApiOperation({ summary: 'Daftar keahlian dokter yang aktif' })
@@ -69,8 +79,10 @@ export class KesehatanController {
 
   @Delete('dokter/saya')
   @ApiOperation({ summary: 'Berhenti menjadi Dokter Relawan' })
-  hapusDokter(@CurrentUser() u: AuthUser) {
-    return this.svc.hapusProfilDokter(Number(u.sub));
+  async hapusDokter(@CurrentUser() u: AuthUser) {
+    const r = await this.svc.hapusProfilDokter(Number(u.sub));
+    await this.konsultasi.tutupMilikDokter(Number(u.sub));
+    return r;
   }
 
   // ── Permintaan Kunjungan ──
@@ -129,6 +141,50 @@ export class KesehatanController {
   @ApiOperation({ summary: 'Chat kunjungan: kirim pesan (selama kunjungan belum selesai)' })
   kirimPesan(@CurrentUser() u: AuthUser, @Param('id', ParseIntPipe) id: number, @Body() dto: PesanDto) {
     return this.svc.kirimPesan(pelaku(u), id, dto.pesan ?? '', dto.foto);
+  }
+
+  // ── Konsultasi Kesehatan ──
+  @Get('konsultasi/dokter')
+  @ApiOperation({ summary: 'Romo: semua dokter relawan terverifikasi (satu paroki / kota di atas); cari & filter keahlian' })
+  dokterKonsultasi(@CurrentUser() u: AuthUser, @Query('cari') cari?: string, @Query('keahlianId') keahlianId?: string) {
+    return this.konsultasi.daftarDokter(pelaku(u), cari, parseInt(keahlianId ?? '', 10) || undefined);
+  }
+
+  @Get('konsultasi')
+  @ApiOperation({ summary: 'Daftar konsultasi sesuai peran (Romo, dokter, pengurus: status saja)' })
+  daftarKonsultasi(@CurrentUser() u: AuthUser) {
+    return this.konsultasi.daftar(pelaku(u));
+  }
+
+  @Post('konsultasi')
+  @ApiOperation({ summary: 'Romo memulai konsultasi dengan pesan pertama (lanjut ke konsultasi terbuka bila sudah ada)' })
+  mulaiKonsultasi(@CurrentUser() u: AuthUser, @Body() dto: MulaiKonsultasiDto) {
+    return this.konsultasi.mulai(pelaku(u), dto.dokterId, dto.pesan ?? '', dto.foto);
+  }
+
+  @Get('konsultasi/:id')
+  @ApiOperation({ summary: 'Detail konsultasi (pengurus: status saja, tanpa isi chat)' })
+  detailKonsultasi(@CurrentUser() u: AuthUser, @Param('id', ParseIntPipe) id: number) {
+    return this.konsultasi.detail(pelaku(u), id);
+  }
+
+  @Get('konsultasi/:id/pesan')
+  @ApiOperation({ summary: 'Chat konsultasi: pesan Romo <-> dokter (setelah = id pesan terakhir)' })
+  pesanKonsultasi(@CurrentUser() u: AuthUser, @Param('id', ParseIntPipe) id: number, @Query('setelah') setelah?: string) {
+    return this.konsultasi.daftarPesan(pelaku(u), id, Math.max(0, parseInt(setelah ?? '0', 10) || 0));
+  }
+
+  @Post('konsultasi/:id/pesan')
+  @ApiOperation({ summary: 'Chat konsultasi: kirim pesan (selama konsultasi belum selesai)' })
+  kirimPesanKonsultasi(@CurrentUser() u: AuthUser, @Param('id', ParseIntPipe) id: number, @Body() dto: PesanDto) {
+    return this.konsultasi.kirimPesan(pelaku(u), id, dto.pesan ?? '', dto.foto);
+  }
+
+  @Post('konsultasi/:id/akhiri')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Romo / dokter mengakhiri konsultasi' })
+  akhiriKonsultasi(@CurrentUser() u: AuthUser, @Param('id', ParseIntPipe) id: number) {
+    return this.konsultasi.akhiri(pelaku(u), id);
   }
 
   // ── Admin ──
