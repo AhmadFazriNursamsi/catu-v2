@@ -77,7 +77,8 @@ class ApiService {
             'phoneNumber': phoneNumber,
             'password': password,
           }),
-        ).timeout(const Duration(seconds: 4));
+          // Jawaban login memuat profil (termasuk foto profil yang bisa ±0,5 MB): beri waktu cukup di jaringan lambat.
+        ).timeout(const Duration(seconds: 15));
         if (response.statusCode == 200 || response.statusCode == 201) {
           _activeBaseUrl = hostUrl;
           return jsonDecode(response.body);
