@@ -146,25 +146,25 @@ class _KunjunganDetailScreenState extends State<KunjunganDetailScreen> {
         ]),
       ),
       const SizedBox(height: 12),
-      if (k.status == 'PENDING' && romoMelihat) ...[_info(Icons.notifications_active_rounded, 'Permintaan sudah dikirim ke dokter relawan. Romo akan diberi tahu saat ada dokter yang menerima.'), const SizedBox(height: 12)],
+      if (k.status == 'PENDING' && romoMelihat) ...[KesUi.info(Icons.notifications_active_rounded, 'Permintaan sudah dikirim ke dokter relawan. Romo akan diberi tahu saat ada dokter yang menerima.'), const SizedBox(height: 12)],
       // ── Dokter yang bertugas ──
       if (k.dokterNama != null) ...[
-        _kartuInfo(icon: Icons.person_pin_rounded, iconBg: KesUi.hijau, judul: 'Dokter yang Bertugas', isi: [
-          _tile(Icons.verified_user_rounded, 'Dokter', k.dokterNama!, warna: KesUi.hijau, akhir: k.dokterKeahlian == null && k.dokterLokasi == null),
-          if (k.dokterKeahlian != null) _tile(Icons.medical_information_rounded, 'Keahlian', k.dokterKeahlian!, akhir: k.dokterLokasi == null),
-          if (k.dokterLokasi != null) _tile(Icons.local_hospital_rounded, 'Tempat Praktik', k.dokterLokasi!, akhir: true),
+        KesUi.kartuInfo(icon: Icons.person_pin_rounded, iconBg: KesUi.hijau, judul: 'Dokter yang Bertugas', isi: [
+          KesUi.tile(Icons.verified_user_rounded, 'Dokter', k.dokterNama!, warna: KesUi.hijau, akhir: k.dokterKeahlian == null && k.dokterLokasi == null),
+          if (k.dokterKeahlian != null) KesUi.tile(Icons.medical_information_rounded, 'Keahlian', k.dokterKeahlian!, akhir: k.dokterLokasi == null),
+          if (k.dokterLokasi != null) KesUi.tile(Icons.local_hospital_rounded, 'Tempat Praktik', k.dokterLokasi!, akhir: true),
         ]),
         const SizedBox(height: 12),
       ],
       // ── Lokasi ──
-      _kartuInfo(icon: Icons.event_rounded, iconBg: const Color(0xFF1D4ED8), judul: 'Lokasi Kunjungan', isi: [
-        if (!romoMelihat && k.romoTempat != null) _tile(Icons.church_rounded, 'Paroki / Komunitas', k.romoTempat!),
-        _tile(Icons.place_rounded, 'Alamat Kunjungan', k.alamat ?? '-', akhir: true),
+      KesUi.kartuInfo(icon: Icons.event_rounded, iconBg: const Color(0xFF1D4ED8), judul: 'Lokasi Kunjungan', isi: [
+        if (!romoMelihat && k.romoTempat != null) KesUi.tile(Icons.church_rounded, 'Paroki / Komunitas', k.romoTempat!),
+        KesUi.tile(Icons.place_rounded, 'Alamat Kunjungan', k.alamat ?? '-', akhir: true),
       ]),
       const SizedBox(height: 12),
       // ── Keluhan ──
       if (k.keluhan != null) ...[
-        _kartuInfo(icon: Icons.lock_rounded, iconBg: const Color(0xFFD97706), judul: 'Keluhan (Rahasia)', isi: [
+        KesUi.kartuInfo(icon: Icons.lock_rounded, iconBg: const Color(0xFFD97706), judul: 'Keluhan (Rahasia)', isi: [
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 10),
             child: Text(k.keluhan!, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500, height: 1.45, color: _ink)),
@@ -172,10 +172,10 @@ class _KunjunganDetailScreenState extends State<KunjunganDetailScreen> {
         ]),
         const SizedBox(height: 12),
       ] else if (k.sebagai == 'DOKTER_CALON') ...[
-        _info(Icons.lock_rounded, 'Keluhan Romo terlihat setelah Anda menerima permintaan ini.'),
+        KesUi.info(Icons.lock_rounded, 'Keluhan Romo terlihat setelah Anda menerima permintaan ini.'),
         const SizedBox(height: 12),
       ] else if (k.sebagai == 'PENGURUS') ...[
-        _info(Icons.visibility_off_rounded, 'Sebagai pengurus, Anda melihat jadwal dan status saja. Keluhan Romo bersifat rahasia.'),
+        KesUi.info(Icons.visibility_off_rounded, 'Sebagai pengurus, Anda melihat jadwal dan status saja. Keluhan Romo bersifat rahasia.'),
         const SizedBox(height: 12),
       ],
       KesUi.catatanDarurat(),
@@ -192,57 +192,6 @@ class _KunjunganDetailScreenState extends State<KunjunganDetailScreen> {
           const SizedBox(height: 3),
           Text(nilai, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: _ink, height: 1.25)),
         ]),
-      );
-
-  /// Sama dengan _buildInfoCard di Detail Pelayanan.
-  Widget _kartuInfo({required IconData icon, required Color iconBg, required String judul, required List<Widget> isi}) => Container(
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(20),
-          boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 16, offset: const Offset(0, 4))],
-        ),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
-            child: Row(children: [
-              Container(
-                width: 34,
-                height: 34,
-                decoration: BoxDecoration(color: iconBg, borderRadius: BorderRadius.circular(10)),
-                child: Icon(icon, size: 18, color: Colors.white),
-              ),
-              const SizedBox(width: 10),
-              Expanded(child: Text(judul, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: _ink, letterSpacing: -0.2))),
-            ]),
-          ),
-          const Divider(height: 1, color: Color(0xFFF1F5F9)),
-          Padding(padding: const EdgeInsets.fromLTRB(16, 4, 16, 8), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: isi)),
-        ]),
-      );
-
-  /// Sama dengan _buildInfoTile di Detail Pelayanan.
-  Widget _tile(IconData ikon, String label, String nilai, {Color? warna, bool akhir = false}) => Column(children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 10),
-          child: Row(children: [
-            Icon(ikon, size: 17, color: _muted),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(label, style: const TextStyle(fontSize: 11.5, color: _muted, fontWeight: FontWeight.w600, letterSpacing: 0.2)),
-                const SizedBox(height: 2),
-                Text(nilai.isNotEmpty ? nilai : '-', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: warna ?? _ink, height: 1.3)),
-              ]),
-            ),
-          ]),
-        ),
-        if (!akhir) const Divider(height: 1, thickness: 1, color: Color(0xFFF8FAFC)),
-      ]);
-
-  Widget _info(IconData ikon, String teks) => Container(
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(color: const Color(0xFFF0F9FF), borderRadius: BorderRadius.circular(12), border: Border.all(color: const Color(0xFFBAE6FD))),
-        child: Row(children: [Icon(ikon, size: 18, color: const Color(0xFF0284C7)), const SizedBox(width: 10), Expanded(child: Text(teks, style: const TextStyle(fontSize: 12.5, height: 1.4, color: Color(0xFF0369A1), fontWeight: FontWeight.w600)))]),
       );
 
   /// Tombol bawah mengikuti Detail Pelayanan: Chat (biru) + aksi utama berdampingan.

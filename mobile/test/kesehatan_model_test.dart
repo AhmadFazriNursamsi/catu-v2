@@ -35,4 +35,19 @@ void main() {
     expect(KesUi.tanggalPanjang('2026-12-23', '09:00'), 'Rabu, 23 Desember 2026 · 09.00');
     expect(KesUi.ymd(DateTime(2027, 1, 5)), '2027-01-05');
   });
+
+  test('konsultasi: lawan bicara sesuai peran; pengurus tanpa isi chat', () {
+    final romo = Konsultasi.fromJson({'id': 7, 'sebagai': 'ROMO', 'status': 'OPEN', 'statusLabel': 'Sedang Berlangsung', 'romo': {'nama': 'Rm. A', 'tempat': 'St. Petrus'}, 'dokter': {'nama': 'dr. Maria', 'keahlian': 'Dokter Umum'}, 'pesanTerakhir': 'Halo', 'belumDibaca': 2, 'bisaKirim': true, 'dimulai': '2026-12-22T02:00:00Z'});
+    expect([romo.lawan, romo.terbuka, romo.belumDibaca, romo.bisaKirim], ['dr. Maria', true, 2, true]);
+    final dokter = Konsultasi.fromJson({'id': 7, 'sebagai': 'DOKTER', 'status': 'CLOSED', 'romo': {'nama': 'Rm. A'}, 'dokter': {'nama': 'dr. Maria'}});
+    expect([dokter.lawan, dokter.terbuka], ['Rm. A', false]);
+    final pengurus = Konsultasi.fromJson({'id': 7, 'sebagai': 'PENGURUS', 'status': 'AUTO_CLOSED', 'romo': {}, 'dokter': {}, 'pesanTerakhir': null});
+    expect([pengurus.pesanTerakhir, pengurus.bisaKirim], [null, false]);
+  });
+
+  test('dokter konsultasi: tanda dekat & konsultasi terbuka', () {
+    final d = DokterKonsultasi.fromJson({'id': 5, 'nama': 'dr. Maria', 'keahlianId': 3, 'keahlian': 'Sp. Penyakit Dalam', 'dekat': true, 'konsultasiId': 9, 'paroki': 'St. Petrus', 'kota': null});
+    expect([d.id, d.dekat, d.konsultasiId, d.paroki, d.kota], [5, true, 9, 'St. Petrus', null]);
+    expect(DokterKonsultasi.fromJson({'id': 6, 'nama': 'x', 'keahlianId': 1, 'keahlian': 'y', 'konsultasiId': null}).konsultasiId, isNull);
+  });
 }

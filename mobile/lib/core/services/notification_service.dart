@@ -209,7 +209,7 @@ class NotificationService {
       }
 
       // 🩺 Layanan Kesehatan Romo -> detail permintaan kunjungan / halaman Dokter Relawan
-      if (await bukaPemberitahuanKesehatan(navState, type, data['healthVisitId'], userMap ?? {})) {
+      if (await bukaPemberitahuanKesehatan(navState, type, data['healthVisitId'], userMap ?? {}, healthConsultationId: data['healthConsultationId'])) {
         await syncBadgeCount(userId: currentUserId, role: role);
         return;
       }
@@ -727,6 +727,7 @@ class NotificationService {
             itemTitle: r['itemTitle'],
             orderNumber: r['orderNumber'] ?? r['order_number'],
             healthVisitId: int.tryParse('${r['healthVisitId'] ?? ''}'),
+            healthConsultationId: int.tryParse('${r['healthConsultationId'] ?? ''}'),
           );
         }
       } catch (e) {

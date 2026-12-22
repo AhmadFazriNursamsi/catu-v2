@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'kesehatan_ui.dart';
+import 'konsultasi_screen.dart';
 import 'minta_kunjungan_screen.dart';
 
-/// Kartu di Beranda Romo: pintu masuk Layanan Kesehatan Romo (minta kunjungan dokter; riwayatnya di tab Riwayat → Kesehatan).
+/// Kartu di Beranda Romo: pintu masuk Layanan Kesehatan Romo (minta kunjungan dokter & konsultasi; riwayatnya di tab Riwayat → Kesehatan).
 class KartuKesehatanRomo extends StatelessWidget {
   final Map<String, dynamic> user;
   const KartuKesehatanRomo({super.key, required this.user});
@@ -37,7 +38,7 @@ class KartuKesehatanRomo extends StatelessWidget {
                         color: KesUi.teks))),
           ]),
           const SizedBox(height: 4),
-          const Text('Dokter relawan dari umat siap datang ke pastoran.',
+          const Text('Dokter relawan dari umat siap datang ke pastoran atau menjawab lewat chat.',
               style: TextStyle(fontSize: 12.5, color: KesUi.abu)),
           const SizedBox(height: 12),
           SizedBox(
@@ -57,6 +58,28 @@ class KartuKesehatanRomo extends StatelessWidget {
                   backgroundColor: KesUi.hijau,
                   foregroundColor: Colors.white,
                   elevation: 0,
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14))),
+            ),
+          ),
+          const SizedBox(height: 8),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: () {
+                HapticFeedback.selectionClick();
+                Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                        builder: (_) => const PilihDokterKonsultasiScreen()));
+              },
+              icon: const Icon(Icons.chat_bubble_outline_rounded, size: 18),
+              label: const Text('Konsultasi Kesehatan',
+                  style: TextStyle(fontWeight: FontWeight.w700)),
+              style: OutlinedButton.styleFrom(
+                  foregroundColor: KesUi.hijau,
+                  side: const BorderSide(color: KesUi.hijau, width: 1.3),
                   padding: const EdgeInsets.symmetric(vertical: 12),
                   shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(14))),

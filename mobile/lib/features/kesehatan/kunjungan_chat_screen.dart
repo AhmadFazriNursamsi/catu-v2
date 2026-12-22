@@ -6,23 +6,61 @@ import 'package:image_picker/image_picker.dart';
 import 'kesehatan_api.dart';
 import 'kesehatan_ui.dart';
 
+/// Sumber data sebuah chat kesehatan privat (kunjungan atau konsultasi).
+abstract class SumberChatKesehatan {
+  /// Teks banner tersemat di atas chat.
+  String get banner;
+
+  /// Teks saat chat sudah ditutup (hanya dibaca).
+  String get teksTerkunci;
+
+  Future<KesehatanResult<ChatKunjungan>> muat(int setelah);
+  Future<KesehatanResult<void>> kirim(String teks, String? foto);
+
+  /// Bila tidak null: menu "Akhiri" di AppBar selama chat masih terbuka.
+  String? get labelAkhiri => null;
+  Future<KesehatanResult<void>> akhiri() async => const KesehatanResult(false, 'Tidak tersedia.');
+}
+
+class SumberChatKunjungan extends SumberChatKesehatan {
+  final int visitId;
+  SumberChatKunjungan(this.visitId);
+  @override
+  String get banner => 'Chat Kunjungan Dokter · hanya Romo & dokter yang bisa membaca';
+  @override
+  String get teksTerkunci => 'Kunjungan sudah selesai. Chat hanya bisa dibaca.';
+  @override
+  Future<KesehatanResult<ChatKunjungan>> muat(int setelah) => KesehatanApi.pesan(visitId, setelah: setelah);
+  @override
+  Future<KesehatanResult<void>> kirim(String teks, String? foto) => KesehatanApi.kirimPesan(visitId, teks, foto: foto);
+}
+
 /// Chat privat Romo <-> dokter penerima untuk satu kunjungan.
-/// Tampilan mengikuti chat pelayanan CATU (ChatScreen): gelembung biru #1E5399, kotak ketik bergaris biru, foto galeri/kamera.
-/// Pesan baru diambil tiap 3 detik selama layar terbuka.
-class KunjunganChatScreen extends StatefulWidget {
+class KunjunganChatScreen extends StatelessWidget {
   final int visitId;
   final String? judul;
   const KunjunganChatScreen({super.key, required this.visitId, this.judul});
 
   @override
-  State<KunjunganChatScreen> createState() => _KunjunganChatScreenState();
+  Widget build(BuildContext context) => ChatKesehatanScreen(sumber: SumberChatKunjungan(visitId), judul: judul);
+}
+
+/// Chat privat kesehatan. Tampilan mengikuti chat pelayanan CATU (ChatScreen): gelembung biru #1E5399, kotak ketik bergaris biru, foto galeri/kamera.
+/// Pesan baru diambil tiap 3 detik selama layar terbuka.
+class ChatKesehatanScreen extends StatefulWidget {
+  final SumberChatKesehatan sumber;
+  final String? judul;
+  const ChatKesehatanScreen({super.key, required this.sumber, this.judul});
+
+  @override
+  State<ChatKesehatanScreen> createState() => _ChatKesehatanScreenState();
 }
 
 const _biru = Color(0xFF1E5399);
 const _gelap = Color(0xFF0F172A);
 const _abu = Color(0xFF64748B);
 
-class _KunjunganChatScreenState extends State<KunjunganChatScreen> {
+class _ChatKesehatanScreenState extends State<ChatKesehatanScreen> {
   final _input = TextEditingController();
   final _scroll = ScrollController();
   final _picker = ImagePicker();
@@ -53,7 +91,7 @@ class _KunjunganChatScreenState extends State<KunjunganChatScreen> {
 
   Future<void> _muat({bool diam = false}) async {
     final setelah = _pesan.isEmpty ? 0 : _pesan.last.id;
-    final r = await KesehatanApi.pesan(widget.visitId, setelah: setelah);
+    final r = await widget.sumber.muat(setelah);
     if (!mounted) return;
     setState(() {
       _loading = false;
@@ -79,12 +117,31 @@ class _KunjunganChatScreenState extends State<KunjunganChatScreen> {
     if ((teks.isEmpty && foto == null) || _sending) return;
     HapticFeedback.lightImpact();
     setState(() => _sending = true);
-    final r = await KesehatanApi.kirimPesan(widget.visitId, foto != null ? '' : teks, foto: foto);
+    final r = await widget.sumber.kirim(foto != null ? '' : teks, foto);
     if (!mounted) return;
     setState(() => _sending = false);
     if (!r.ok) return KesUi.pesan(context, r.message, gagal: true);
     if (foto == null) _input.clear();
     _muat(diam: true);
+  }
+
+  Future<void> _akhiri() async {
+    final ya = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text('${widget.sumber.labelAkhiri}?'),
+        content: const Text('Setelah diakhiri, chat hanya bisa dibaca. Romo bisa memulai konsultasi baru kapan saja.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Batal')),
+          TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Ya, Akhiri')),
+        ],
+      ),
+    );
+    if (ya != true) return;
+    final r = await widget.sumber.akhiri();
+    if (!mounted) return;
+    KesUi.pesan(context, r.message, gagal: !r.ok);
+    _muat();
   }
 
   Future<void> _kirimFoto(ImageSource sumber) async {
@@ -133,7 +190,15 @@ class _KunjunganChatScreenState extends State<KunjunganChatScreen> {
           const SizedBox(width: 10),
           Expanded(child: Text(_lawan ?? 'Chat Kunjungan', style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w700, color: _gelap), overflow: TextOverflow.ellipsis)),
         ]),
-        actions: [IconButton(icon: const Icon(Icons.refresh_rounded, color: _biru), onPressed: () => _muat())],
+        actions: [
+          IconButton(icon: const Icon(Icons.refresh_rounded, color: _biru), onPressed: () => _muat()),
+          if (widget.sumber.labelAkhiri != null && _bisaKirim)
+            PopupMenuButton<String>(
+              icon: const Icon(Icons.more_vert_rounded, color: _gelap),
+              onSelected: (_) => _akhiri(),
+              itemBuilder: (_) => [PopupMenuItem(value: 'akhiri', child: Text(widget.sumber.labelAkhiri!))],
+            ),
+        ],
       ),
       body: Column(children: [
         // Banner tersemat (seperti chat pelayanan): kembali ke detail kunjungan
@@ -144,11 +209,11 @@ class _KunjunganChatScreenState extends State<KunjunganChatScreen> {
             margin: const EdgeInsets.fromLTRB(16, 10, 16, 6),
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(color: const Color(0xFFEDF4FE), borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0xFFD0E1FD))),
-            child: const Row(children: [
-              Icon(Icons.lock_outline_rounded, size: 18, color: _biru),
-              SizedBox(width: 8),
-              Expanded(child: Text('Chat Kunjungan Dokter · hanya Romo & dokter yang bisa membaca', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF1E293B)))),
-              Icon(Icons.chevron_right_rounded, size: 18, color: _biru),
+            child: Row(children: [
+              const Icon(Icons.lock_outline_rounded, size: 18, color: _biru),
+              const SizedBox(width: 8),
+              Expanded(child: Text(widget.sumber.banner, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF1E293B)))),
+              const Icon(Icons.chevron_right_rounded, size: 18, color: _biru),
             ]),
           ),
         ),
@@ -280,7 +345,7 @@ class _KunjunganChatScreenState extends State<KunjunganChatScreen> {
         child: Row(children: [
           const Icon(Icons.lock_outline_rounded, color: _abu, size: 20),
           const SizedBox(width: 10),
-          Expanded(child: Text('Kunjungan sudah selesai. Chat hanya bisa dibaca.', style: TextStyle(fontSize: 13, color: Colors.grey.shade600, fontWeight: FontWeight.w500))),
+          Expanded(child: Text(widget.sumber.teksTerkunci, style: TextStyle(fontSize: 13, color: Colors.grey.shade600, fontWeight: FontWeight.w500))),
         ]),
       );
 }
