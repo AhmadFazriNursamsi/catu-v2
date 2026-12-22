@@ -23,6 +23,9 @@ class _MintaKunjunganScreenState extends State<MintaKunjunganScreen> {
   TimeOfDay? _jam;
   final _keluhan = TextEditingController();
   final _alamat = TextEditingController();
+  /// Pesan galat per kolom, tampil di bawah kolomnya. Diisi saat Kirim ditekan, diperbarui saat Romo mengubah isian.
+  Map<String, String> _galat = {};
+  bool _sudahCoba = false;
 
   bool get _ordo => '${widget.user['roleCode'] ?? widget.user['role_code'] ?? ''}'.toUpperCase() == 'ROMO_ORDO';
 
@@ -55,19 +58,44 @@ class _MintaKunjunganScreenState extends State<MintaKunjunganScreen> {
   Future<void> _pilihTanggal() async {
     final now = DateTime.now();
     final t = await showDatePicker(context: context, initialDate: _tanggal ?? now, firstDate: DateTime(now.year, now.month, now.day), lastDate: now.add(const Duration(days: 60)), helpText: 'Tanggal kunjungan');
-    if (t != null) setState(() => _tanggal = t);
+    if (t != null) setState(() { _tanggal = t; _cekUlang(); });
   }
 
   Future<void> _pilihJam() async {
     final t = await showTimePicker(context: context, initialTime: _jam ?? const TimeOfDay(hour: 9, minute: 0), helpText: 'Jam kunjungan');
-    if (t != null) setState(() => _jam = t);
+    if (t != null) setState(() { _jam = t; _cekUlang(); });
+  }
+
+  Map<String, String> _validasi() {
+    final g = <String, String>{};
+    if (_keahlianId == null) g['keahlian'] = 'Pilih keahlian dokter yang dibutuhkan.';
+    final keluhan = _keluhan.text.trim().length;
+    if (keluhan < 5) g['keluhan'] = keluhan == 0 ? 'Keluhan wajib diisi.' : 'Keluhan terlalu singkat (minimal 5 huruf).';
+    if (_tanggal == null && _jam == null) {
+      g['waktu'] = 'Pilih tanggal dan jam kunjungan.';
+    } else if (_tanggal == null) {
+      g['waktu'] = 'Pilih tanggal kunjungan.';
+    } else if (_jam == null) {
+      g['waktu'] = 'Pilih jam kunjungan.';
+    } else {
+      final now = DateTime.now();
+      final waktu = DateTime(_tanggal!.year, _tanggal!.month, _tanggal!.day, _jam!.hour, _jam!.minute);
+      if (!waktu.isAfter(now)) g['waktu'] = 'Jam kunjungan hari ini sudah lewat. Pilih jam yang akan datang.';
+    }
+    final alamat = _alamat.text.trim().length;
+    if (alamat < 5) g['alamat'] = alamat == 0 ? 'Alamat kunjungan wajib diisi.' : 'Alamat terlalu singkat (minimal 5 huruf).';
+    return g;
+  }
+
+  void _cekUlang() {
+    if (_sudahCoba) _galat = _validasi();
   }
 
   Future<void> _kirim() async {
-    if (_keahlianId == null) return KesUi.pesan(context, 'Pilih keahlian dokter yang dibutuhkan.', gagal: true);
-    if (_keluhan.text.trim().length < 5) return KesUi.pesan(context, 'Tuliskan keluhan singkat.', gagal: true);
-    if (_tanggal == null || _jam == null) return KesUi.pesan(context, 'Pilih tanggal dan jam kunjungan.', gagal: true);
-    if (_alamat.text.trim().length < 5) return KesUi.pesan(context, 'Isi alamat kunjungan.', gagal: true);
+    FocusScope.of(context).unfocus();
+    final g = _validasi();
+    setState(() { _sudahCoba = true; _galat = g; });
+    if (g.isNotEmpty) return KesUi.pesan(context, 'Periksa lagi isian yang ditandai merah.', gagal: true);
     setState(() => _sending = true);
     final jam = '${_jam!.hour.toString().padLeft(2, '0')}:${_jam!.minute.toString().padLeft(2, '0')}';
     final r = await KesehatanApi.buatKunjungan(keahlianId: _keahlianId!, keluhan: _keluhan.text.trim(), tanggal: KesUi.ymd(_tanggal!), jam: jam, alamat: _alamat.text.trim());
@@ -97,13 +125,18 @@ class _MintaKunjunganScreenState extends State<MintaKunjunganScreen> {
     );
   }
 
+  Widget _teksGalat(String teks) => Padding(
+        padding: const EdgeInsets.only(top: 6),
+        child: Text(teks, style: const TextStyle(fontSize: 12.5, color: Color(0xFFDC2626), fontWeight: FontWeight.w600)),
+      );
+
   Widget _kosong() => KesUi.kartu(
         child: Column(children: [
           const Icon(Icons.person_search_rounded, size: 40, color: KesUi.abu),
           const SizedBox(height: 8),
           Text('Belum ada dokter relawan terverifikasi di ${_ordo ? 'kota' : 'paroki'} Romo.', textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w700, color: KesUi.teks)),
           const SizedBox(height: 6),
-          const Text('Ajak umat yang berprofesi dokter untuk mendaftar lewat menu Dokter Relawan di aplikasi CATU.', textAlign: TextAlign.center, style: TextStyle(fontSize: 13, color: KesUi.abu)),
+          const Text('Ajak umat yang berprofesi dokter untuk mendaftar lewat Profil Saya → Pekerjaan di aplikasi CATU.', textAlign: TextAlign.center, style: TextStyle(fontSize: 13, color: KesUi.abu)),
         ]),
       );
 
@@ -122,11 +155,12 @@ class _MintaKunjunganScreenState extends State<MintaKunjunganScreen> {
                   selectedColor: KesUi.biru,
                   labelStyle: TextStyle(color: dipilih ? Colors.white : KesUi.teks, fontWeight: FontWeight.w600),
                   label: Text('${k.nama} · ${k.jumlahDokter}'),
-                  onSelected: (_) => setState(() => _keahlianId = k.id),
+                  onSelected: (_) => setState(() { _keahlianId = k.id; _cekUlang(); }),
                 );
               }).toList(),
             ),
             const SizedBox(height: 6),
+            if (_galat['keahlian'] != null) _teksGalat(_galat['keahlian']!),
             Text('Angka = jumlah dokter relawan di ${_ordo ? 'kota' : 'paroki'} Romo. Hanya mereka yang diberi tahu.', style: const TextStyle(fontSize: 12, color: KesUi.abu)),
           ]),
         ),
@@ -139,7 +173,8 @@ class _MintaKunjunganScreenState extends State<MintaKunjunganScreen> {
               controller: _keluhan,
               maxLines: 4,
               inputFormatters: [LengthLimitingTextInputFormatter(1000)],
-              decoration: InputDecoration(hintText: 'Mis. demam sejak 2 hari, badan lemas', border: OutlineInputBorder(borderRadius: BorderRadius.circular(12))),
+              onChanged: (_) => setState(_cekUlang),
+              decoration: InputDecoration(hintText: 'Mis. demam sejak 2 hari, badan lemas', errorText: _galat['keluhan'], border: OutlineInputBorder(borderRadius: BorderRadius.circular(12))),
             ),
             const SizedBox(height: 6),
             const Row(children: [
@@ -159,12 +194,14 @@ class _MintaKunjunganScreenState extends State<MintaKunjunganScreen> {
               const SizedBox(width: 8),
               Expanded(child: OutlinedButton.icon(onPressed: _pilihJam, icon: const Icon(Icons.schedule_rounded, size: 18), label: Text(_jam == null ? 'Pilih jam' : _jam!.format(context)))),
             ]),
+            if (_galat['waktu'] != null) _teksGalat(_galat['waktu']!),
             const SizedBox(height: 10),
             TextField(
               controller: _alamat,
+              onChanged: (_) => setState(_cekUlang),
               maxLines: 2,
               inputFormatters: [LengthLimitingTextInputFormatter(500)],
-              decoration: InputDecoration(labelText: 'Alamat (pastoran)', border: OutlineInputBorder(borderRadius: BorderRadius.circular(12))),
+              decoration: InputDecoration(labelText: 'Alamat (pastoran)', errorText: _galat['alamat'], border: OutlineInputBorder(borderRadius: BorderRadius.circular(12))),
             ),
           ]),
         ),
