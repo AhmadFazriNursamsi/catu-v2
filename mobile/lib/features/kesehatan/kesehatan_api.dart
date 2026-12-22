@@ -249,7 +249,7 @@ class KesehatanApi {
   }
 
   static Future<KesehatanResult<List<Keahlian>>> keahlian() => _call(
-      () => http.get(_u('/keahlian')), (b) => (b as List).map((e) => Keahlian.fromJson(Map<String, dynamic>.from(e))).toList(), 'Gagal memuat keahlian.');
+      () => http.get(_u('/keahlian')), (b) => (b as List).map((e) => Keahlian.fromJson(Map<String, dynamic>.from(e))).toList(), 'Gagal memuat jenis dokter.');
 
   static Future<KesehatanResult<ProfilDokter?>> profilSaya() => _call(
       () => http.get(_u('/dokter/saya')), (b) => b?['data'] == null ? null : ProfilDokter.fromJson(Map<String, dynamic>.from(b['data'])), 'Gagal memuat data dokter.');
@@ -260,7 +260,7 @@ class KesehatanApi {
   static Future<KesehatanResult<void>> hapusProfil() => _call(() => http.delete(_u('/dokter/saya')), (_) {}, 'Gagal menyimpan.');
 
   static Future<KesehatanResult<List<Keahlian>>> keahlianTersedia() => _call(() => http.get(_u('/kunjungan/keahlian-tersedia')),
-      (b) => (b['data'] as List).map((e) => Keahlian.fromJson(Map<String, dynamic>.from(e))).toList(), 'Gagal memuat keahlian.');
+      (b) => (b['data'] as List).map((e) => Keahlian.fromJson(Map<String, dynamic>.from(e))).toList(), 'Gagal memuat jenis dokter.');
 
   static Future<KesehatanResult<int>> buatKunjungan({required int keahlianId, required String keluhan, required String tanggal, required String jam, required String alamat}) => _call(
       () => http.post(_u('/kunjungan'), headers: _json, body: jsonEncode({'keahlianId': keahlianId, 'keluhan': keluhan, 'tanggal': tanggal, 'jam': jam, 'alamat': alamat})),

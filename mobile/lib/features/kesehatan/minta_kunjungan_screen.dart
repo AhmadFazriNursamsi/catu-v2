@@ -78,7 +78,7 @@ class _MintaKunjunganScreenState extends State<MintaKunjunganScreen> {
 
   Map<String, String> _validasi() {
     final g = <String, String>{};
-    if (_keahlianId == null) g['keahlian'] = 'Pilih keahlian dokter yang dibutuhkan.';
+    if (_keahlianId == null) g['keahlian'] = 'Pilih jenis dokter yang dibutuhkan.';
     final keluhan = _keluhan.text.trim().length;
     if (keluhan < 5) g['keluhan'] = keluhan == 0 ? 'Keluhan wajib diisi.' : 'Keluhan terlalu singkat (minimal 5 huruf).';
     if (_tanggal == null && _jam == null) {
@@ -220,7 +220,7 @@ class _MintaKunjunganScreenState extends State<MintaKunjunganScreen> {
   List<Widget> _form() => [
         KesUi.kartu(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('Keahlian yang dibutuhkan', style: TextStyle(fontWeight: FontWeight.w800, color: KesUi.teks)),
+            const Text('Jenis dokter yang dibutuhkan', style: TextStyle(fontWeight: FontWeight.w800, color: KesUi.teks)),
             const SizedBox(height: 10),
             Wrap(
               spacing: 8,

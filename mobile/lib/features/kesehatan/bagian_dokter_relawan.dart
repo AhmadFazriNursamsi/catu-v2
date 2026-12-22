@@ -63,7 +63,7 @@ class _BagianDokterRelawanState extends State<BagianDokterRelawan> {
   }
 
   Future<void> _simpan() async {
-    if (_keahlianId == null) return KesUi.pesan(context, 'Pilih keahlian Anda.', gagal: true);
+    if (_keahlianId == null) return KesUi.pesan(context, 'Pilih jenis dokter Anda.', gagal: true);
     if (_str.text.trim().length < 6) return KesUi.pesan(context, 'Isi nomor STR sesuai yang tertulis di STR Anda.', gagal: true);
     if (_lokasi.text.trim().length < 3) return KesUi.pesan(context, 'Isi lokasi dinas, mis. nama rumah sakit atau klinik.', gagal: true);
     setState(() => _saving = true);
@@ -151,7 +151,7 @@ class _BagianDokterRelawanState extends State<BagianDokterRelawan> {
       DropdownButtonFormField<int>(
         initialValue: _keahlian.any((k) => k.id == _keahlianId) ? _keahlianId : null,
         isExpanded: true,
-        decoration: _dekor('Keahlian'),
+        decoration: _dekor('Jenis Dokter'),
         items: _keahlian.map((k) => DropdownMenuItem(value: k.id, child: Text(k.nama))).toList(),
         onChanged: (v) => setState(() => _keahlianId = v),
       ),

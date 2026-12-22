@@ -136,7 +136,7 @@ class _PilihDokterKonsultasiScreenState extends State<PilihDokterKonsultasiScree
               _tunda = Timer(const Duration(milliseconds: 400), _muat);
             },
             decoration: InputDecoration(
-              hintText: 'Cari nama dokter, keahlian, paroki…',
+              hintText: 'Cari nama dokter, jenis dokter, paroki…',
               prefixIcon: const Icon(Icons.search_rounded),
               filled: true,
               fillColor: Colors.white,
@@ -167,7 +167,7 @@ class _PilihDokterKonsultasiScreenState extends State<PilihDokterKonsultasiScree
                 SizedBox(height: 8),
                 Text('Dokter tidak ditemukan', textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w700, color: KesUi.teks)),
                 SizedBox(height: 6),
-                Text('Coba kata pencarian atau keahlian lain.', textAlign: TextAlign.center, style: TextStyle(fontSize: 13, color: KesUi.abu)),
+                Text('Coba kata pencarian atau jenis dokter lain.', textAlign: TextAlign.center, style: TextStyle(fontSize: 13, color: KesUi.abu)),
               ]),
             )
           else ...[
@@ -307,7 +307,7 @@ class _KonsultasiStatusScreenState extends State<KonsultasiStatusScreen> {
                     const SizedBox(height: 12),
                     KesUi.kartuInfo(icon: Icons.person_pin_rounded, iconBg: const Color(0xFF1D4ED8), judul: 'Dokter Relawan', isi: [
                       KesUi.barisDokter(k.dokterId, k.dokterNama ?? '-', akhir: k.dokterKeahlian == null && k.dokterLokasi == null),
-                      if (k.dokterKeahlian != null) KesUi.tile(Icons.medical_information_rounded, 'Keahlian', k.dokterKeahlian!, akhir: k.dokterLokasi == null),
+                      if (k.dokterKeahlian != null) KesUi.tile(Icons.medical_information_rounded, 'Jenis Dokter', k.dokterKeahlian!, akhir: k.dokterLokasi == null),
                       if (k.dokterLokasi != null) KesUi.tile(Icons.local_hospital_rounded, 'Tempat Praktik', k.dokterLokasi!, akhir: true),
                     ]),
                     const SizedBox(height: 12),

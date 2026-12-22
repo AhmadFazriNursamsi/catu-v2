@@ -151,7 +151,7 @@ class _KunjunganDetailScreenState extends State<KunjunganDetailScreen> {
       if (k.dokterNama != null) ...[
         KesUi.kartuInfo(icon: Icons.person_pin_rounded, iconBg: KesUi.hijau, judul: 'Dokter yang Bertugas', isi: [
           KesUi.barisDokter(k.dokterId, k.dokterNama!, akhir: k.dokterKeahlian == null && k.dokterLokasi == null),
-          if (k.dokterKeahlian != null) KesUi.tile(Icons.medical_information_rounded, 'Keahlian', k.dokterKeahlian!, akhir: k.dokterLokasi == null),
+          if (k.dokterKeahlian != null) KesUi.tile(Icons.medical_information_rounded, 'Jenis Dokter', k.dokterKeahlian!, akhir: k.dokterLokasi == null),
           if (k.dokterLokasi != null) KesUi.tile(Icons.local_hospital_rounded, 'Tempat Praktik', k.dokterLokasi!, akhir: true),
         ]),
         const SizedBox(height: 12),

@@ -158,7 +158,7 @@ export class KesehatanService {
     const lokasi = (dto.lokasiDinas || '').trim();
     if (lokasi.length < 3) throw new BadRequestException('Lokasi dinas wajib diisi (mis. nama rumah sakit / klinik).');
     const k = await this.ds.query('SELECT id FROM doctor_keahlian WHERE id = $1 AND is_active', [dto.keahlianId]);
-    if (!k.length) throw new BadRequestException('Keahlian tidak tersedia.');
+    if (!k.length) throw new BadRequestException('Jenis dokter tidak tersedia.');
     const lama = await this.ds.query('SELECT keahlian_id, str_number, lokasi_dinas, status FROM doctor_profiles WHERE user_id = $1', [user.sub]);
     const sama = lama.length && Number(lama[0].keahlian_id) === Number(dto.keahlianId) && lama[0].str_number === str && lama[0].lokasi_dinas === lokasi;
     if (sama && lama[0].status !== 'REJECTED') return { statusCode: 200, message: 'Tidak ada perubahan.' };
@@ -340,7 +340,7 @@ export class KesehatanService {
       [s.parokiId, s.kotaId, dto.keahlianId, user.sub],
     );
     if (!dokter.length) {
-      throw new BadRequestException(`Belum ada dokter relawan dengan keahlian ini di ${s.parokiId ? 'paroki' : 'kota'} Anda. Pilih keahlian lain.`);
+      throw new BadRequestException(`Belum ada dokter relawan dengan jenis ini di ${s.parokiId ? 'paroki' : 'kota'} Anda. Pilih jenis dokter lain.`);
     }
     const ins = await this.ds.query(
       `INSERT INTO health_visit_requests (romo_id, keahlian_id, paroki_id, kabupaten_kota_id, keluhan, visit_date, visit_time, alamat)
@@ -502,7 +502,7 @@ export class KesehatanService {
     const viewer = await this.viewerOf(user, v);
     if (viewer === 'DOKTER_PENERIMA') return { statusCode: 200, message: 'Anda sudah menerima permintaan ini.' };
     if (v.status !== 'PENDING') throw new ConflictException(v.doctor_id ? 'Permintaan ini sudah diterima dokter lain.' : `Permintaan ini sudah ${VISIT_STATUS_LABEL[v.status].toLowerCase()}.`);
-    if (viewer !== 'DOKTER_CALON') throw new ForbiddenException('Permintaan ini bukan untuk keahlian atau wilayah Anda.');
+    if (viewer !== 'DOKTER_CALON') throw new ForbiddenException('Permintaan ini bukan untuk jenis dokter atau wilayah Anda.');
     const ok = rowsOf(await this.ds.query(
       `UPDATE health_visit_requests SET status = 'CONFIRMED', doctor_id = $2, accepted_at = now()
        WHERE id = $1 AND status = 'PENDING' AND doctor_id IS NULL RETURNING id`,
