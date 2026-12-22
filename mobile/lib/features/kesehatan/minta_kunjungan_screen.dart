@@ -25,6 +25,8 @@ class _MintaKunjunganScreenState extends State<MintaKunjunganScreen> {
   final _alamat = TextEditingController();
   /// Pesan galat per kolom, tampil di bawah kolomnya. Diisi saat Kirim ditekan, diperbarui saat Romo mengubah isian.
   Map<String, String> _galat = {};
+  /// Permintaan Romo yang belum selesai (bila ada): ditampilkan sebagai alasan tidak bisa meminta kunjungan baru.
+  Kunjungan? _berjalan;
   bool _sudahCoba = false;
 
   bool get _ordo => '${widget.user['roleCode'] ?? widget.user['role_code'] ?? ''}'.toUpperCase() == 'ROMO_ORDO';
@@ -47,8 +49,16 @@ class _MintaKunjunganScreenState extends State<MintaKunjunganScreen> {
     setState(() { _loading = true; _error = null; });
     final r = await KesehatanApi.keahlianTersedia();
     if (!mounted) return;
+    Kunjungan? berjalan;
+    if (!r.ok && r.message.contains('sedang berjalan')) {
+      final d = await KesehatanApi.daftar();
+      if (!mounted) return;
+      final aktif = (d.data ?? []).where((k) => k.sebagai == 'ROMO' && const ['PENDING', 'CONFIRMED', 'IN_PROGRESS'].contains(k.status)).toList();
+      berjalan = aktif.isEmpty ? null : aktif.first;
+    }
     setState(() {
       _loading = false;
+      _berjalan = berjalan;
       if (!r.ok) { _error = r.message; return; }
       _tersedia = r.data ?? [];
       if (_tersedia.length == 1) _keahlianId = _tersedia.first.id;
@@ -114,15 +124,83 @@ class _MintaKunjunganScreenState extends State<MintaKunjunganScreen> {
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _error != null
-              ? Center(child: Padding(padding: const EdgeInsets.all(24), child: Column(mainAxisSize: MainAxisSize.min, children: [Text(_error!, textAlign: TextAlign.center), const SizedBox(height: 12), _error!.contains('sedang berjalan')
-                  ? ElevatedButton(onPressed: () => Navigator.pop(context), child: const Text('Kembali'))
-                  : ElevatedButton(onPressed: _muat, child: const Text('Coba lagi'))])))
+              ? (_error!.contains('sedang berjalan')
+                  ? _sedangBerjalan()
+                  : Center(child: Padding(padding: const EdgeInsets.all(24), child: Column(mainAxisSize: MainAxisSize.min, children: [Text(_error!, textAlign: TextAlign.center), const SizedBox(height: 12), ElevatedButton(onPressed: _muat, child: const Text('Coba lagi'))]))))
               : ListView(padding: const EdgeInsets.all(16), children: [
                   KesUi.catatanDarurat(),
                   const SizedBox(height: 12),
                   if (_tersedia.isEmpty) _kosong() else ..._form(),
                 ]),
     );
+  }
+
+  /// Layar saat Romo masih punya permintaan belum selesai: tunjukkan permintaan itu dan arahkan ke detailnya.
+  Widget _sedangBerjalan() {
+    final k = _berjalan;
+    final menunggu = k?.status == 'PENDING';
+    return ListView(padding: const EdgeInsets.all(16), children: [
+      KesUi.kartu(
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Icon(Icons.info_rounded, color: Color(0xFFC2410C)),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              menunggu
+                  ? 'Romo masih punya permintaan yang menunggu dokter. Permintaan baru bisa dibuat setelah yang ini selesai atau dibatalkan.'
+                  : 'Romo masih punya kunjungan dokter yang sedang berjalan. Permintaan baru bisa dibuat setelah kunjungan ini ditandai selesai.',
+              style: const TextStyle(fontSize: 13.5, height: 1.4, color: KesUi.teks),
+            ),
+          ),
+        ]),
+      ),
+      const SizedBox(height: 12),
+      if (k != null)
+        InkWell(
+          borderRadius: BorderRadius.circular(18),
+          onTap: _bukaBerjalan,
+          child: KesUi.kartu(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                const Text('Permintaan yang sedang berjalan', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: KesUi.abu)),
+                const Spacer(),
+                KesUi.chipStatus(k.status, k.statusLabel),
+              ]),
+              const SizedBox(height: 10),
+              Text(k.keahlian, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: KesUi.teks)),
+              const SizedBox(height: 6),
+              Row(children: [
+                const Icon(Icons.event_rounded, size: 16, color: KesUi.abu),
+                const SizedBox(width: 6),
+                Expanded(child: Text(KesUi.tanggalPanjang(k.tanggal, k.jam), style: const TextStyle(fontSize: 13, color: KesUi.teks))),
+              ]),
+              const SizedBox(height: 4),
+              Row(children: [
+                const Icon(Icons.person_rounded, size: 16, color: KesUi.abu),
+                const SizedBox(width: 6),
+                Expanded(child: Text(k.dokterNama != null ? 'Dokter: ${k.dokterNama}' : 'Belum ada dokter yang menerima', style: const TextStyle(fontSize: 13, color: KesUi.teks))),
+              ]),
+            ]),
+          ),
+        ),
+      const SizedBox(height: 16),
+      if (k != null)
+        ElevatedButton.icon(
+          onPressed: _bukaBerjalan,
+          icon: const Icon(Icons.open_in_new_rounded, size: 18),
+          label: Text(menunggu ? 'Lihat atau Batalkan Permintaan' : 'Lihat Kunjungan', style: const TextStyle(fontWeight: FontWeight.w800)),
+          style: ElevatedButton.styleFrom(backgroundColor: KesUi.biru, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 14), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+        ),
+      const SizedBox(height: 8),
+      TextButton(onPressed: () => Navigator.pop(context), child: const Text('Kembali')),
+    ]);
+  }
+
+  Future<void> _bukaBerjalan() async {
+    final k = _berjalan;
+    if (k == null) return;
+    await Navigator.push(context, MaterialPageRoute(builder: (_) => KunjunganDetailScreen(id: k.id)));
+    if (mounted) _muat(); // bila sudah dibatalkan/selesai, form langsung terbuka
   }
 
   Widget _teksGalat(String teks) => Padding(
