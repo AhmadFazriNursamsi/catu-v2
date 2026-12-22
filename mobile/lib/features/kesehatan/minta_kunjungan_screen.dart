@@ -23,10 +23,8 @@ class _MintaKunjunganScreenState extends State<MintaKunjunganScreen> {
   TimeOfDay? _jam;
   final _keluhan = TextEditingController();
   final _alamat = TextEditingController();
-
   /// Pesan galat per kolom, tampil di bawah kolomnya. Diisi saat Kirim ditekan, diperbarui saat Romo mengubah isian.
   Map<String, String> _galat = {};
-
   /// Permintaan Romo yang belum selesai (bila ada): ditampilkan sebagai alasan tidak bisa meminta kunjungan baru.
   Kunjungan? _berjalan;
   bool _sudahCoba = false;
@@ -48,10 +46,7 @@ class _MintaKunjunganScreenState extends State<MintaKunjunganScreen> {
   }
 
   Future<void> _muat() async {
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
+    setState(() { _loading = true; _error = null; });
     final r = await KesehatanApi.keahlianTersedia();
     if (!mounted) return;
     Kunjungan? berjalan;
@@ -64,10 +59,7 @@ class _MintaKunjunganScreenState extends State<MintaKunjunganScreen> {
     setState(() {
       _loading = false;
       _berjalan = berjalan;
-      if (!r.ok) {
-        _error = r.message;
-        return;
-      }
+      if (!r.ok) { _error = r.message; return; }
       _tersedia = r.data ?? [];
       if (_tersedia.length == 1) _keahlianId = _tersedia.first.id;
     });
@@ -75,22 +67,13 @@ class _MintaKunjunganScreenState extends State<MintaKunjunganScreen> {
 
   Future<void> _pilihTanggal() async {
     final now = DateTime.now();
-    final t = await showDatePicker(
-        context: context, initialDate: _tanggal ?? now, firstDate: DateTime(now.year, now.month, now.day), lastDate: now.add(const Duration(days: 60)), helpText: 'Tanggal kunjungan');
-    if (t != null)
-      setState(() {
-        _tanggal = t;
-        _cekUlang();
-      });
+    final t = await showDatePicker(context: context, initialDate: _tanggal ?? now, firstDate: DateTime(now.year, now.month, now.day), lastDate: now.add(const Duration(days: 60)), helpText: 'Tanggal kunjungan');
+    if (t != null) setState(() { _tanggal = t; _cekUlang(); });
   }
 
   Future<void> _pilihJam() async {
     final t = await showTimePicker(context: context, initialTime: _jam ?? const TimeOfDay(hour: 9, minute: 0), helpText: 'Jam kunjungan');
-    if (t != null)
-      setState(() {
-        _jam = t;
-        _cekUlang();
-      });
+    if (t != null) setState(() { _jam = t; _cekUlang(); });
   }
 
   Map<String, String> _validasi() {
@@ -121,10 +104,7 @@ class _MintaKunjunganScreenState extends State<MintaKunjunganScreen> {
   Future<void> _kirim() async {
     FocusScope.of(context).unfocus();
     final g = _validasi();
-    setState(() {
-      _sudahCoba = true;
-      _galat = g;
-    });
+    setState(() { _sudahCoba = true; _galat = g; });
     if (g.isNotEmpty) return KesUi.pesan(context, 'Periksa lagi isian yang ditandai merah.', gagal: true);
     setState(() => _sending = true);
     final jam = '${_jam!.hour.toString().padLeft(2, '0')}:${_jam!.minute.toString().padLeft(2, '0')}';
@@ -146,12 +126,7 @@ class _MintaKunjunganScreenState extends State<MintaKunjunganScreen> {
           : _error != null
               ? (_error!.contains('sedang berjalan')
                   ? _sedangBerjalan()
-                  : Center(
-                      child: Padding(
-                          padding: const EdgeInsets.all(24),
-                          child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [Text(_error!, textAlign: TextAlign.center), const SizedBox(height: 12), ElevatedButton(onPressed: _muat, child: const Text('Coba lagi'))]))))
+                  : Center(child: Padding(padding: const EdgeInsets.all(24), child: Column(mainAxisSize: MainAxisSize.min, children: [Text(_error!, textAlign: TextAlign.center), const SizedBox(height: 12), ElevatedButton(onPressed: _muat, child: const Text('Coba lagi'))]))))
               : ListView(padding: const EdgeInsets.all(16), children: [
                   KesUi.catatanDarurat(),
                   const SizedBox(height: 12),
@@ -213,8 +188,7 @@ class _MintaKunjunganScreenState extends State<MintaKunjunganScreen> {
           onPressed: _bukaBerjalan,
           icon: const Icon(Icons.open_in_new_rounded, size: 18),
           label: Text(menunggu ? 'Lihat atau Batalkan Permintaan' : 'Lihat Kunjungan', style: const TextStyle(fontWeight: FontWeight.w800)),
-          style: ElevatedButton.styleFrom(
-              backgroundColor: KesUi.biru, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 14), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+          style: ElevatedButton.styleFrom(backgroundColor: KesUi.biru, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 14), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
         ),
       const SizedBox(height: 8),
       TextButton(onPressed: () => Navigator.pop(context), child: const Text('Kembali')),
@@ -258,10 +232,7 @@ class _MintaKunjunganScreenState extends State<MintaKunjunganScreen> {
                   selectedColor: KesUi.biru,
                   labelStyle: TextStyle(color: dipilih ? Colors.white : KesUi.teks, fontWeight: FontWeight.w600),
                   label: Text('${k.nama} · ${k.jumlahDokter}'),
-                  onSelected: (_) => setState(() {
-                    _keahlianId = k.id;
-                    _cekUlang();
-                  }),
+                  onSelected: (_) => setState(() { _keahlianId = k.id; _cekUlang(); }),
                 );
               }).toList(),
             ),
@@ -296,11 +267,7 @@ class _MintaKunjunganScreenState extends State<MintaKunjunganScreen> {
             const Text('Waktu & tempat kunjungan', style: TextStyle(fontWeight: FontWeight.w800, color: KesUi.teks)),
             const SizedBox(height: 8),
             Row(children: [
-              Expanded(
-                  child: OutlinedButton.icon(
-                      onPressed: _pilihTanggal,
-                      icon: const Icon(Icons.event_rounded, size: 18),
-                      label: Text(_tanggal == null ? 'Pilih tanggal' : '${_tanggal!.day}/${_tanggal!.month}/${_tanggal!.year}'))),
+              Expanded(child: OutlinedButton.icon(onPressed: _pilihTanggal, icon: const Icon(Icons.event_rounded, size: 18), label: Text(_tanggal == null ? 'Pilih tanggal' : '${_tanggal!.day}/${_tanggal!.month}/${_tanggal!.year}'))),
               const SizedBox(width: 8),
               Expanded(child: OutlinedButton.icon(onPressed: _pilihJam, icon: const Icon(Icons.schedule_rounded, size: 18), label: Text(_jam == null ? 'Pilih jam' : _jam!.format(context)))),
             ]),
@@ -322,8 +289,7 @@ class _MintaKunjunganScreenState extends State<MintaKunjunganScreen> {
             onPressed: _sending ? null : _kirim,
             icon: const Icon(Icons.send_rounded),
             label: Text(_sending ? 'Mengirim…' : 'Kirim Permintaan', style: const TextStyle(fontWeight: FontWeight.w800)),
-            style: ElevatedButton.styleFrom(
-                backgroundColor: KesUi.biru, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 15), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+            style: ElevatedButton.styleFrom(backgroundColor: KesUi.biru, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 15), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
           ),
         ),
         const SizedBox(height: 24),
