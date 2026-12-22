@@ -1,11 +1,11 @@
-/// Sapaan beranda: Romo -> "Hi, Romo Nama"; dokter relawan terverifikasi -> "Selamat datang, dr. Nama";
+/// Sapaan beranda: Romo -> "Hi, Romo Nama"; dokter relawan terverifikasi -> "dr. Nama";
 /// umat lain sesuai gender (L: Bapak, P: Ibu); tanpa gender -> "Hi, Nama".
 String homeGreeting(Map<String, dynamic> user, String name, {bool dokter = false}) {
   final role = (user['roleCode'] ?? user['role_code'] ?? '').toString().toUpperCase();
   final clean = name.trim();
   if (dokter && !role.startsWith('ROMO')) {
     final sudahBergelar = RegExp(r'^(dr|drg)\.?\s', caseSensitive: false).hasMatch(clean);
-    return 'Selamat datang, ${sudahBergelar ? clean : 'dr. $clean'}';
+    return sudahBergelar ? clean : 'dr. $clean';
   }
   if (role.startsWith('ROMO')) {
     final hasTitle = RegExp(r'^(romo|rm\.?|pastor)\b', caseSensitive: false).hasMatch(clean);

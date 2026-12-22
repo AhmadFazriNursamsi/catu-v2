@@ -93,7 +93,7 @@ class _UmatDashboardViewState extends State<UmatDashboardView> {
     _cekDokter();
   }
 
-  /// Dokter relawan terverifikasi disapa lebih sopan ("Selamat datang, dr. Nama"), bukan "Hi, Bapak".
+  /// Dokter relawan terverifikasi disapa lebih sopan ("dr. Nama"), bukan "Hi, Bapak".
   bool _dokterTerverifikasi = false;
   Future<void> _cekDokter() async {
     final r = await KesehatanApi.profilSaya();
