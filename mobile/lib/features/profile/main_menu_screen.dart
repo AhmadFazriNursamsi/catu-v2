@@ -14,7 +14,6 @@ import 'edit_profile_screen.dart';
 import 'help_center_screen.dart';
 import '../admin/approval_history_screen.dart';
 import '../admin/pengurus_approval_screen.dart';
-import '../kesehatan/kunjungan_list_screen.dart';
 
 class MainMenuScreen extends StatefulWidget {
   final Map<String, dynamic> user;
@@ -100,8 +99,6 @@ class _MainMenuScreenState extends State<MainMenuScreen>
               _userData['pengurus_position'].toString().trim().isNotEmpty &&
               !_userData['pengurus_position'].toString().toLowerCase().contains('koordinator')));
 
-  String get _roleCode => (_userData['roleCode'] ?? _userData['role_code'] ?? '').toString().toUpperCase();
-  bool get _isRomoAkun => _roleCode.startsWith('ROMO');
 
   bool get _isKetuaRomo {
     final pos = (_userData['romoPosition'] ?? _userData['romo_position'] ?? '').toString().toUpperCase();
@@ -335,22 +332,6 @@ class _MainMenuScreenState extends State<MainMenuScreen>
               onTap: () {
                 HapticFeedback.selectionClick();
                 Navigator.push(context, MaterialPageRoute(builder: (_) => ApprovalHistoryScreen(user: _userData)));
-              },
-            ),
-            const Divider(height: 1, color: Color(0xFFF1F5F9)),
-          ],
-
-          // ── Layanan Kesehatan Romo: pemantauan untuk pengurus paroki. Romo & dokter melihatnya di tab Histori → Kesehatan. ──
-          if (_isPengurus && !_isRomoAkun) ...[
-            _buildMenuItem(
-              icon: Icons.medical_services_rounded,
-              iconColor: const Color(0xFF059669),
-              iconBgColor: const Color(0xFF059669).withValues(alpha: 0.1),
-              title: 'Kesehatan Romo',
-              subtitle: 'Status kunjungan dokter untuk Romo di paroki Anda',
-              onTap: () {
-                HapticFeedback.selectionClick();
-                Navigator.push(context, MaterialPageRoute(builder: (_) => KunjunganListScreen(user: _userData)));
               },
             ),
             const Divider(height: 1, color: Color(0xFFF1F5F9)),
