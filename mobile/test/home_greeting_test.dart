@@ -66,4 +66,11 @@ void main() {
       expect(find.text('Pilih jenis kelamin'), findsNothing);
     });
   });
+
+  test('dokter relawan terverifikasi disapa dr., tanpa gelar ganda; Romo tetap Romo', () {
+    expect(homeGreeting({'roleCode': 'UMAT', 'gender': 'L'}, 'budi aldo', dokter: true), 'Selamat datang, dr. budi aldo');
+    expect(homeGreeting({'roleCode': 'UMAT', 'gender': 'P'}, 'dr. Sinta', dokter: true), 'Selamat datang, dr. Sinta');
+    expect(homeGreeting({'roleCode': 'ROMO_PAROKI'}, 'Agus', dokter: true), 'Hi, Romo Agus');
+    expect(homeGreeting({'roleCode': 'UMAT', 'gender': 'L'}, 'budi aldo'), 'Hi, Bapak budi aldo');
+  });
 }

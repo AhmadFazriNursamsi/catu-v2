@@ -24,6 +24,7 @@ import '../notifications/notification_screen.dart';
 import '../admin/pengurus_approval_screen.dart';
 import '../../core/services/api_service.dart';
 import 'widgets/home_greeting.dart';
+import '../kesehatan/kesehatan_api.dart';
 
 List<LiquidNavItem> _buildNavItems() => [
       LiquidNavItem(
@@ -89,6 +90,16 @@ class _UmatDashboardViewState extends State<UmatDashboardView> {
     _refreshUnreadCount();
     _refreshPendingPengurusApprovals();
     _startPolling();
+    _cekDokter();
+  }
+
+  /// Dokter relawan terverifikasi disapa lebih sopan ("Selamat datang, dr. Nama"), bukan "Hi, Bapak".
+  bool _dokterTerverifikasi = false;
+  Future<void> _cekDokter() async {
+    final r = await KesehatanApi.profilSaya();
+    if (!mounted || !r.ok) return;
+    final ya = r.data?.status == 'APPROVED';
+    if (ya != _dokterTerverifikasi) setState(() => _dokterTerverifikasi = ya);
   }
 
   void _startPolling() {
@@ -307,7 +318,7 @@ class _UmatDashboardViewState extends State<UmatDashboardView> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          homeGreeting(widget.user, userName),
+                          homeGreeting(widget.user, userName, dokter: _dokterTerverifikasi),
                           style: const TextStyle(
                             fontSize: 20,
                             fontWeight: FontWeight.bold,
