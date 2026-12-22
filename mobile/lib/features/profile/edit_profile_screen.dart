@@ -11,6 +11,7 @@ import '../auth/widgets/gender_form_field.dart';
 import '../home/widgets/home_greeting.dart' show homeRoleTitle;
 import 'profile_region_fields.dart';
 import 'region_transfer_flow.dart';
+import '../kesehatan/bagian_dokter_relawan.dart';
 
 class EditProfileScreen extends StatefulWidget {
   final Map<String, dynamic> user;
@@ -750,6 +751,14 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   _selectedKabupatenKotaId = k;
                 }),
               ),
+
+              // ── Pekerjaan: Dokter Relawan (Layanan Kesehatan Romo) ──
+              if (!widget.resubmit && bisaJadiDokterRelawan(widget.user)) ...[
+                const SizedBox(height: 24),
+                _buildSectionTitle('PEKERJAAN', Icons.work_outline_rounded),
+                const SizedBox(height: 12),
+                BagianDokterRelawan(user: widget.user),
+              ],
             ],
           ),
         ),

@@ -62,6 +62,7 @@
       if (state.currentTab === 'activity_logs') {
         return typeof isSuperAdminUser === 'function' && isSuperAdminUser() ? renderActivityLogsTab() : renderUnauthorizedTab('Log Aktivitas');
       }
+      if (state.currentTab === 'dokter_relawan') return renderDokterRelawanTab();
       if (state.currentTab === 'riwayat') {
         return renderRiwayatTab();
       }
@@ -109,5 +110,6 @@ if (typeof isBackupPath === 'function' && isBackupPath()) state.currentTab = 'ba
 renderApp();
 if (state.currentUser) {
   loadDashboardData();
+  loadDokterRelawan(true).then(() => renderApp()); // angka "menunggu verifikasi" di menu
   if (state.currentTab === 'backups' && typeof isSuperAdminUser === 'function' && isSuperAdminUser()) loadBackupStatus();
 }

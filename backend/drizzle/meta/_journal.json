@@ -99,6 +99,34 @@
       "when": 1793000000000,
       "tag": "0013_account_status_history_detail",
       "breakpoints": false
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1793100000000,
+      "tag": "0014_layanan_kesehatan",
+      "breakpoints": false
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1793200000000,
+      "tag": "0015_health_visit_messages",
+      "breakpoints": false
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1793300000000,
+      "tag": "0016_health_visit_message_foto",
+      "breakpoints": false
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1793400000000,
+      "tag": "0017_health_consultations",
+      "breakpoints": false
     }
   ]
 }

@@ -8,7 +8,7 @@ const order={id:1,status:'CONFIRMED',order_number:X,category_name:X,pemohon_name
 const user=new Proxy({id:1,role_code:'UMAT',account_status:'APPROVED'},{get:(t,k)=>k in t?t[k]:(typeof k==='string'?(/_id$|year/.test(k)?1:X):undefined)});
 for(const f of ['config.js','services/html-escape.js','services/approval-helpers.js','services/ketua-romo.js','services/akhiri-jabatan.js','services/status-akun.js']) { try{load(__dirname+'/../js/'+f)}catch(e){console.log('load',f,e.message)} }
 const names=[];
-for(const f of ['views/orders.js','views/umat.js','views/romo.js','views/romo-riwayat-ketua.js','views/kepengurusan/riwayat-jabatan.js','views/all-users.js','views/riwayat.js','modals/jabatan-dates.js','views/kepengurusan/pengurus.js','views/kepengurusan/koordinator.js','modals/role-rules.js','views/approvals.js','views/master-table.js','modals/user-profile-modal.js','modals/user-edit-modal.js','logs/activity-logs.js','views/master-columns.js','views/master.js','modals/master-modal.js','modals/combobox.js','modals/master-delete-modal.js','views/layout.js','views/overview.js']){try{load(__dirname+'/../js/'+f)}catch(e){console.log('load',f,e.message)}}
+for(const f of ['views/orders.js','views/umat.js','views/romo.js','views/romo-riwayat-ketua.js','views/kepengurusan/riwayat-jabatan.js','views/all-users.js','views/riwayat.js','views/dokter-relawan.js','modals/jabatan-dates.js','views/kepengurusan/pengurus.js','views/kepengurusan/koordinator.js','modals/role-rules.js','views/approvals.js','views/master-table.js','modals/user-profile-modal.js','modals/user-edit-modal.js','logs/activity-logs.js','views/master-columns.js','views/master.js','modals/master-modal.js','modals/combobox.js','modals/master-delete-modal.js','views/layout.js','views/overview.js']){try{load(__dirname+'/../js/'+f)}catch(e){console.log('load',f,e.message)}}
 const S=vm.runInContext('state',ctx);
 Object.assign(S,{orders:[order],activeOrderDetail:order,orderSearch:X,orderStatusFilter:'ALL',orderCategoryFilter:'ALL',users:[user],umatSearch:X,romoParokiSearch:X,romoOrdoSearch:X,pengurusSearch:X,koordinatorSearch:X,umatPendatangSearch:X,approvalsSearch:X,paroki:[{id:1,name:X}],currentUser:user});
 const out=[];
@@ -26,6 +26,9 @@ S.riwayatRows=vm.runInContext('gabungRiwayat',ctx)(
   [{id:1,role_code:'KOORDINATOR',full_name:X,jabatan:X,keuskupan_name:X,ended_reason:X,ended_at:'2030-01-01T00:00:00Z',jabatan_start_date:X}]);
 out.push(['renderRiwayatTab',call('renderRiwayatTab')]);
 for(const r of S.riwayatRows){S.activeRiwayat=r;out.push(['renderRiwayatDetailModal '+r.aksi,call('renderRiwayatDetailModal')])}
+S.dokterRelawan=['PENDING','APPROVED','REJECTED'].map(st=>({userId:1,nama:X,telepon:X,keahlian:X,strNumber:X,lokasiDinas:X,status:st,alasanDitolak:X,diajukan:'2030-01-01',diverifikasi:'2030-01-01',diverifikasiOleh:X,paroki:X,lingkungan:X,kota:X}));
+S.keahlianDokter=[{id:1,nama:X,jenis:X,isActive:true},{id:2,nama:X,jenis:'GIGI',isActive:false}];S.ringkasanKesehatan={dokter:{APPROVED:1},kunjungan:{DONE:2}};
+for(const f of ['PENDING','APPROVED','REJECTED']){S.dokterFilter=f;out.push(['renderDokterRelawanTab '+f,call('renderDokterRelawanTab')])}
 out.push(['renderLogMetadata',call('renderLogMetadata',{nama:X,peran:X,keStatus:X,alasan:X},X)]);
 let bad=0;
 for(const [fn,h] of out){const m=h.match(/<img src=x onerror/g);if(m){bad++;console.log(fn,"RAW",m.length)}}

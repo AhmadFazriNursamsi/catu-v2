@@ -15,6 +15,7 @@ import '../orders/widgets/service_type_sheet.dart';
 import '../orders/widgets/reschedule_widgets.dart' show ServiceStatusPill;
 import '../../core/widgets/urgency_label.dart';
 import '../orders/histori_screen.dart';
+import '../kesehatan/riwayat_kesehatan_sliver.dart';
 import '../orders/schedule_screen.dart';
 import '../news/public_news_screen.dart';
 import '../profile/main_menu_screen.dart';
@@ -23,6 +24,7 @@ import '../notifications/notification_screen.dart';
 import '../admin/pengurus_approval_screen.dart';
 import '../../core/services/api_service.dart';
 import 'widgets/home_greeting.dart';
+import '../kesehatan/kesehatan_api.dart';
 
 List<LiquidNavItem> _buildNavItems() => [
       LiquidNavItem(
@@ -71,6 +73,7 @@ class UmatDashboardView extends StatefulWidget {
 }
 
 class _UmatDashboardViewState extends State<UmatDashboardView> {
+  final RiwayatKesehatanData _riwayatKesehatan = RiwayatKesehatanData();
   int _currentNavIndex = 0;
   int _unreadNotifCount = 0;
   int _unreadChatCount = 0;
@@ -87,6 +90,16 @@ class _UmatDashboardViewState extends State<UmatDashboardView> {
     _refreshUnreadCount();
     _refreshPendingPengurusApprovals();
     _startPolling();
+    _cekDokter();
+  }
+
+  /// Dokter relawan terverifikasi disapa lebih sopan ("dr. Nama"), bukan "Hi, Bapak".
+  bool _dokterTerverifikasi = false;
+  Future<void> _cekDokter() async {
+    final r = await KesehatanApi.profilSaya();
+    if (!mounted || !r.ok) return;
+    final ya = r.data?.status == 'APPROVED';
+    if (ya != _dokterTerverifikasi) setState(() => _dokterTerverifikasi = ya);
   }
 
   void _startPolling() {
@@ -252,6 +265,7 @@ class _UmatDashboardViewState extends State<UmatDashboardView> {
     if (_currentNavIndex == 1) {
       return _tabScaffold(
         HistoriScreen(
+          kesehatan: _riwayatKesehatan,
           orders: widget.orders,
           userName: userName,
           userId: _userId,
@@ -304,7 +318,7 @@ class _UmatDashboardViewState extends State<UmatDashboardView> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          homeGreeting(widget.user, userName),
+                          homeGreeting(widget.user, userName, dokter: _dokterTerverifikasi),
                           style: const TextStyle(
                             fontSize: 20,
                             fontWeight: FontWeight.bold,

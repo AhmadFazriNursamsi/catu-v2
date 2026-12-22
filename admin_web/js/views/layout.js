@@ -163,6 +163,7 @@
                     ${renderNavItem('koordinator', 'award', 'Koordinator Keuskupan', activeKoordinatorCount, 'bg-blue-600')}
                     ${renderNavItem('romo_paroki', 'church', 'Romo Paroki', activeRomoParokiCount, 'bg-blue-600')}
                     ${renderNavItem('romo_ordo', 'cross', 'Romo Ordo', activeRomoOrdoCount, 'bg-blue-600')}
+                    ${renderNavItem('dokter_relawan', 'stethoscope', 'Dokter Relawan', typeof jumlahDokterMenunggu === 'function' ? jumlahDokterMenunggu() : 0, 'bg-amber-500')}
                   </div>
                 </div>
 
@@ -262,6 +263,7 @@
       if (tab === 'activity_logs') return 'Log Aktivitas & Audit Trail';
       if (tab === 'all_users') return 'Semua User Aktif';
       if (tab === 'riwayat') return 'Riwayat Perubahan';
+      if (tab === 'dokter_relawan') return 'Dokter Relawan';
       if (tab === 'chat') return 'Monitoring Komunikasi Chat';
       if (tab === 'backups') return 'Cadangan Data';
       return tab;
@@ -284,6 +286,7 @@
         loadActivityLogs(1);
       }
       if (tab === 'riwayat') loadRiwayatPerubahan();
+      if (tab === 'dokter_relawan') loadDokterRelawan();
       if (typeof syncBackupPath === 'function') syncBackupPath(tab);
       if (tab === 'backups') return loadBackupStatus();
       renderApp();

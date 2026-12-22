@@ -99,6 +99,7 @@ class _MainMenuScreenState extends State<MainMenuScreen>
               _userData['pengurus_position'].toString().trim().isNotEmpty &&
               !_userData['pengurus_position'].toString().toLowerCase().contains('koordinator')));
 
+
   bool get _isKetuaRomo {
     final pos = (_userData['romoPosition'] ?? _userData['romo_position'] ?? '').toString().toUpperCase();
     return pos == 'KETUA_ROMO' || pos.contains('KETUA') || pos.contains('KEPALA');

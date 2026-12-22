@@ -14,6 +14,8 @@ class NotificationItem {
   final int? groupId;
   final int? itemId; // ID misa (order_items) tujuan notifikasi, bila ada
   final String? orderNumber;
+  final int? healthVisitId; // permintaan kunjungan dokter (Layanan Kesehatan Romo)
+  final int? healthConsultationId; // konsultasi kesehatan Romo <-> dokter
 
   NotificationItem({
     required this.id,
@@ -31,6 +33,8 @@ class NotificationItem {
     this.groupId,
     this.itemId,
     this.orderNumber,
+    this.healthVisitId,
+    this.healthConsultationId,
   });
 
   Map<String, dynamic> toJson() => {
@@ -49,6 +53,8 @@ class NotificationItem {
         'groupId': groupId,
         'itemId': itemId,
         'orderNumber': orderNumber,
+        'healthVisitId': healthVisitId,
+        'healthConsultationId': healthConsultationId,
       };
 
   factory NotificationItem.fromJson(Map<String, dynamic> json) {
@@ -68,6 +74,8 @@ class NotificationItem {
       groupId: json['groupId'] != null ? int.tryParse(json['groupId'].toString()) : null,
       itemId: json['itemId'] != null ? int.tryParse(json['itemId'].toString()) : null,
       orderNumber: json['orderNumber'],
+      healthVisitId: json['healthVisitId'] != null ? int.tryParse(json['healthVisitId'].toString()) : null,
+      healthConsultationId: json['healthConsultationId'] != null ? int.tryParse(json['healthConsultationId'].toString()) : null,
     );
   }
 
