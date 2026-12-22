@@ -80,7 +80,7 @@ export class KonsultasiService {
       `SELECT d.user_id AS id, p.full_name AS nama, k.id AS "keahlianId", k.nama AS keahlian, d.lokasi_dinas AS lokasi,
               pk.name AS paroki, kk.name AS kota,
               CASE WHEN $1::int IS NOT NULL THEN p.paroki_id = $1::int ELSE p.kabupaten_kota_id = $2::int END AS dekat,
-              c.id AS "konsultasiId"
+              c.id AS "konsultasiId", COALESCE(p.avatar_url, '') <> '' AS "adaFoto"
        FROM doctor_profiles d
        JOIN auth_users u ON u.id = d.user_id
        JOIN roles r ON r.id = u.role_id
@@ -99,8 +99,19 @@ export class KonsultasiService {
     return {
       statusCode: 200,
       wilayah: s.parokiId ? 'paroki' : 'kota',
-      data: rows.map((r: any) => ({ ...r, id: Number(r.id), keahlianId: Number(r.keahlianId), dekat: !!r.dekat, konsultasiId: r.konsultasiId ? Number(r.konsultasiId) : null })),
+      data: rows.map((r: any) => ({ ...r, id: Number(r.id), keahlianId: Number(r.keahlianId), dekat: !!r.dekat, adaFoto: !!r.adaFoto, konsultasiId: r.konsultasiId ? Number(r.konsultasiId) : null })),
     };
+  }
+
+  /** Foto profil dokter relawan terverifikasi (data URL / URL), atau null bila belum dipasang. Satu foto per panggilan agar daftar tetap ringan. */
+  async fotoDokter(dokterId: number) {
+    const r = await this.ds.query(
+      `SELECT p.avatar_url AS foto FROM doctor_profiles d JOIN auth_users u ON u.id = d.user_id LEFT JOIN user_profiles p ON p.user_id = d.user_id
+       WHERE d.user_id = $1 AND d.status = 'APPROVED' AND ${AKTIF_SQL}`,
+      [dokterId],
+    );
+    const foto = (r[0]?.foto || '').toString().trim();
+    return { statusCode: 200, foto: /^(data:image\/|https?:\/\/)/.test(foto) ? foto : null };
   }
 
   // ───────────────────────────── Mulai ─────────────────────────────
@@ -205,6 +216,8 @@ export class KonsultasiService {
       status: c.status,
       statusLabel: KONSULTASI_STATUS_LABEL[c.status],
       lawan: pihak === 'ROMO' ? c.dokter_name : c.romo_name,
+      pihak,
+      dokterId: Number(c.doctor_id),
       data: rows,
     };
   }
@@ -356,7 +369,7 @@ export class KonsultasiService {
       status: c.status,
       statusLabel: KONSULTASI_STATUS_LABEL[c.status],
       romo: { nama: c.romo_name, peran: c.romo_role, tempat: c.romo_tempat },
-      dokter: { nama: c.dokter_name, keahlian: c.dokter_keahlian, lokasi: c.dokter_lokasi },
+      dokter: { id: Number(c.doctor_id), nama: c.dokter_name, keahlian: c.dokter_keahlian, lokasi: c.dokter_lokasi },
       dimulai: c.created_at,
       pesanTerakhirPada: c.last_message_at,
       selesaiPada: c.closed_at,

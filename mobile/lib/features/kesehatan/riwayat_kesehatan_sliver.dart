@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'kesehatan_api.dart';
+import 'foto_dokter.dart';
 import 'kesehatan_ui.dart';
 import 'konsultasi_screen.dart';
 import 'kunjungan_detail_screen.dart';
@@ -141,11 +142,14 @@ class _KartuKonsultasi extends StatelessWidget {
         },
         child: KesUi.kartu(
           child: Row(children: [
-            Container(
-              width: 44, height: 44,
-              decoration: BoxDecoration(color: KesUi.warnaStatus(k.status).bg, borderRadius: BorderRadius.circular(14)),
-              child: Icon(Icons.chat_rounded, color: KesUi.warnaStatus(k.status).fg),
-            ),
+            if (k.sebagai == 'ROMO')
+              FotoDokter(dokterId: k.dokterId, ukuran: 44)
+            else
+              Container(
+                width: 44, height: 44,
+                decoration: BoxDecoration(color: KesUi.warnaStatus(k.status).bg, borderRadius: BorderRadius.circular(14)),
+                child: Icon(Icons.chat_rounded, color: KesUi.warnaStatus(k.status).fg),
+              ),
             const SizedBox(width: 12),
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(judul, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, color: KesUi.teks)),

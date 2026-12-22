@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
+import 'foto_dokter.dart';
 import 'kesehatan_api.dart';
 import 'kesehatan_ui.dart';
 
@@ -39,10 +40,11 @@ class SumberChatKunjungan extends SumberChatKesehatan {
 class KunjunganChatScreen extends StatelessWidget {
   final int visitId;
   final String? judul;
-  const KunjunganChatScreen({super.key, required this.visitId, this.judul});
+  final int? fotoDokterId;
+  const KunjunganChatScreen({super.key, required this.visitId, this.judul, this.fotoDokterId});
 
   @override
-  Widget build(BuildContext context) => ChatKesehatanScreen(sumber: SumberChatKunjungan(visitId), judul: judul);
+  Widget build(BuildContext context) => ChatKesehatanScreen(sumber: SumberChatKunjungan(visitId), judul: judul, fotoDokterId: fotoDokterId);
 }
 
 /// Chat privat kesehatan. Tampilan mengikuti chat pelayanan CATU (ChatScreen): gelembung biru #1E5399, kotak ketik bergaris biru, foto galeri/kamera.
@@ -50,7 +52,10 @@ class KunjunganChatScreen extends StatelessWidget {
 class ChatKesehatanScreen extends StatefulWidget {
   final SumberChatKesehatan sumber;
   final String? judul;
-  const ChatKesehatanScreen({super.key, required this.sumber, this.judul});
+
+  /// Bila diisi (Romo melihat dokter): foto profil dokter di AppBar.
+  final int? fotoDokterId;
+  const ChatKesehatanScreen({super.key, required this.sumber, this.judul, this.fotoDokterId});
 
   @override
   State<ChatKesehatanScreen> createState() => _ChatKesehatanScreenState();
@@ -71,12 +76,14 @@ class _ChatKesehatanScreenState extends State<ChatKesehatanScreen> {
   bool _sending = false;
   bool _bisaKirim = false;
   String? _lawan;
+  int? _fotoDokterId;
   String? _error;
 
   @override
   void initState() {
     super.initState();
     _lawan = widget.judul;
+    _fotoDokterId = widget.fotoDokterId;
     _muat();
     _timer = Timer.periodic(const Duration(seconds: 3), (_) => _muat(diam: true));
   }
@@ -102,6 +109,7 @@ class _ChatKesehatanScreenState extends State<ChatKesehatanScreen> {
       _error = null;
       _bisaKirim = r.data!.bisaKirim;
       _lawan = r.data!.lawan ?? _lawan;
+      if (r.data!.sayaRomo && r.data!.dokterId != null) _fotoDokterId = r.data!.dokterId;
       final baru = r.data!.pesan.where((p) => _pesan.every((x) => x.id != p.id)).toList();
       _pesan.addAll(baru);
       if (baru.isNotEmpty) WidgetsBinding.instance.addPostFrameCallback((_) => _keBawah());
@@ -186,7 +194,9 @@ class _ChatKesehatanScreenState extends State<ChatKesehatanScreen> {
         leading: IconButton(icon: const Icon(Icons.arrow_back_rounded, color: _gelap, size: 22), onPressed: () => Navigator.pop(context)),
         titleSpacing: 0,
         title: Row(children: [
-          const CircleAvatar(radius: 18, backgroundColor: Color(0xFFDCFCE7), child: Icon(Icons.medical_services_rounded, color: Color(0xFF15803D), size: 18)),
+          _fotoDokterId != null
+              ? FotoDokter(dokterId: _fotoDokterId, ukuran: 36)
+              : const CircleAvatar(radius: 18, backgroundColor: Color(0xFFDCFCE7), child: Icon(Icons.medical_services_rounded, color: Color(0xFF15803D), size: 18)),
           const SizedBox(width: 10),
           Expanded(child: Text(_lawan ?? 'Chat Kunjungan', style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w700, color: _gelap), overflow: TextOverflow.ellipsis)),
         ]),

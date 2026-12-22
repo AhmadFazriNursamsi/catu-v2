@@ -58,7 +58,7 @@ class _KunjunganDetailScreenState extends State<KunjunganDetailScreen> {
 
   Future<void> _bukaChat(Kunjungan k) async {
     final lawan = k.sebagai == 'ROMO' ? k.dokterNama : k.romoNama;
-    await Navigator.push(context, MaterialPageRoute(builder: (_) => KunjunganChatScreen(visitId: k.id, judul: lawan)));
+    await Navigator.push(context, MaterialPageRoute(builder: (_) => KunjunganChatScreen(visitId: k.id, judul: lawan, fotoDokterId: k.sebagai == 'ROMO' ? k.dokterId : null)));
     _muat();
   }
 
@@ -150,7 +150,7 @@ class _KunjunganDetailScreenState extends State<KunjunganDetailScreen> {
       // ── Dokter yang bertugas ──
       if (k.dokterNama != null) ...[
         KesUi.kartuInfo(icon: Icons.person_pin_rounded, iconBg: KesUi.hijau, judul: 'Dokter yang Bertugas', isi: [
-          KesUi.tile(Icons.verified_user_rounded, 'Dokter', k.dokterNama!, warna: KesUi.hijau, akhir: k.dokterKeahlian == null && k.dokterLokasi == null),
+          KesUi.barisDokter(k.dokterId, k.dokterNama!, akhir: k.dokterKeahlian == null && k.dokterLokasi == null),
           if (k.dokterKeahlian != null) KesUi.tile(Icons.medical_information_rounded, 'Keahlian', k.dokterKeahlian!, akhir: k.dokterLokasi == null),
           if (k.dokterLokasi != null) KesUi.tile(Icons.local_hospital_rounded, 'Tempat Praktik', k.dokterLokasi!, akhir: true),
         ]),

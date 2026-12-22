@@ -1,4 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter/painting.dart';
+import 'package:catu_mobile/features/kesehatan/foto_dokter.dart';
 import 'package:catu_mobile/features/kesehatan/kesehatan_api.dart';
 import 'package:catu_mobile/features/kesehatan/kesehatan_ui.dart';
 
@@ -49,5 +51,14 @@ void main() {
     final d = DokterKonsultasi.fromJson({'id': 5, 'nama': 'dr. Maria', 'keahlianId': 3, 'keahlian': 'Sp. Penyakit Dalam', 'dekat': true, 'konsultasiId': 9, 'paroki': 'St. Petrus', 'kota': null});
     expect([d.id, d.dekat, d.konsultasiId, d.paroki, d.kota], [5, true, 9, 'St. Petrus', null]);
     expect(DokterKonsultasi.fromJson({'id': 6, 'nama': 'x', 'keahlianId': 1, 'keahlian': 'y', 'konsultasiId': null}).konsultasiId, isNull);
+  });
+
+  test('foto dokter: kosong / tidak valid = gambar bawaan (null)', () {
+    expect(FotoDokter.gambarDari(null), isNull);
+    expect(FotoDokter.gambarDari(''), isNull);
+    expect(FotoDokter.gambarDari('/data/foto.jpg'), isNull);
+    expect(FotoDokter.gambarDari('data:image/png;base64,iVBORw0KGgo='), isA<MemoryImage>());
+    expect(FotoDokter.gambarDari('https://contoh.id/a.jpg'), isA<NetworkImage>());
+    expect(ChatKunjungan.fromJson({'bisaKirim': true, 'lawan': 'dr. A', 'pihak': 'ROMO', 'dokterId': 4, 'data': []}).dokterId, 4);
   });
 }

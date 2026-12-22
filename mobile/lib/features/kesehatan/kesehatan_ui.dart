@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'foto_dokter.dart';
 
 /// Gaya bersama layar Layanan Kesehatan Romo (biru CATU, aksen hijau kesehatan).
 class KesUi {
@@ -103,6 +104,25 @@ class KesUi {
         decoration: BoxDecoration(color: const Color(0xFFF0F9FF), borderRadius: BorderRadius.circular(12), border: Border.all(color: const Color(0xFFBAE6FD))),
         child: Row(children: [Icon(ikon, size: 18, color: const Color(0xFF0284C7)), const SizedBox(width: 10), Expanded(child: Text(teks, style: const TextStyle(fontSize: 12.5, height: 1.4, color: Color(0xFF0369A1), fontWeight: FontWeight.w600)))]),
       );
+
+  /// Baris pertama kartu Dokter: foto profil (atau gambar bawaan) + nama.
+  static Widget barisDokter(int? dokterId, String nama, {bool akhir = false}) => Column(children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          child: Row(children: [
+            FotoDokter(dokterId: dokterId, ukuran: 44),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const Text('Dokter', style: TextStyle(fontSize: 11.5, color: redup, fontWeight: FontWeight.w600, letterSpacing: 0.2)),
+                const SizedBox(height: 2),
+                Text(nama.isNotEmpty ? nama : '-', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: hijau, height: 1.3)),
+              ]),
+            ),
+          ]),
+        ),
+        if (!akhir) const Divider(height: 1, thickness: 1, color: Color(0xFFF8FAFC)),
+      ]);
 
   /// BR-14: layanan ini bukan gawat darurat.
   static Widget catatanDarurat() => Container(

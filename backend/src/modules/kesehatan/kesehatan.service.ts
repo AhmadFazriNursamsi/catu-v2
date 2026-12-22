@@ -428,7 +428,7 @@ export class KesehatanService {
       keluhan: canSeeKeluhan(viewer) ? v.keluhan : null,
       romo: { nama: v.romo_name, peran: v.romo_role, paroki: v.paroki_name, kota: v.kota_name },
       dokter: v.doctor_id
-        ? { nama: v.dokter_name, keahlian: v.dokter_keahlian, lokasiDinas: v.dokter_lokasi }
+        ? { id: Number(v.doctor_id), nama: v.dokter_name, keahlian: v.dokter_keahlian, lokasiDinas: v.dokter_lokasi }
         : null,
       diterimaPada: v.accepted_at,
       selesaiPada: v.completed_at,
@@ -579,6 +579,8 @@ export class KesehatanService {
       statusCode: 200,
       bisaKirim: canSeeKontak(pihak, v.status),
       lawan: pihak === 'ROMO' ? v.dokter_name : v.romo_name,
+      pihak: pihak === 'ROMO' ? 'ROMO' : 'DOKTER',
+      dokterId: Number(v.doctor_id),
       data: rows,
     };
   }

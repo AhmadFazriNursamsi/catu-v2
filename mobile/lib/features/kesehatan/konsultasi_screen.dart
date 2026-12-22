@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'kesehatan_api.dart';
+import 'foto_dokter.dart';
 import 'kesehatan_ui.dart';
 import 'kunjungan_chat_screen.dart';
 
@@ -56,7 +57,7 @@ class _KonsultasiChatScreenState extends State<KonsultasiChatScreen> {
   late final SumberChatKonsultasi _sumber = SumberChatKonsultasi(id: widget.konsultasiId ?? widget.dokter?.konsultasiId, dokterId: widget.dokter?.id);
 
   @override
-  Widget build(BuildContext context) => ChatKesehatanScreen(sumber: _sumber, judul: widget.dokter?.nama);
+  Widget build(BuildContext context) => ChatKesehatanScreen(sumber: _sumber, judul: widget.dokter?.nama, fotoDokterId: widget.dokter?.id);
 }
 
 /// Romo: pilih dokter relawan untuk konsultasi. Semua dokter terverifikasi; yang satu paroki / kota tampil di atas.
@@ -222,12 +223,7 @@ class _PilihDokterKonsultasiScreenState extends State<PilihDokterKonsultasiScree
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(borderRadius: BorderRadius.circular(18), border: Border.all(color: const Color(0xFFE2E8F0))),
             child: Row(children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(color: KesUi.hijau.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(14)),
-                child: const Icon(Icons.medical_services_rounded, color: KesUi.hijau),
-              ),
+              FotoDokter(dokterId: d.id, adaFoto: d.adaFoto, ukuran: 48),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -310,7 +306,7 @@ class _KonsultasiStatusScreenState extends State<KonsultasiStatusScreen> {
                     ]),
                     const SizedBox(height: 12),
                     KesUi.kartuInfo(icon: Icons.person_pin_rounded, iconBg: const Color(0xFF1D4ED8), judul: 'Dokter Relawan', isi: [
-                      KesUi.tile(Icons.verified_user_rounded, 'Dokter', k.dokterNama ?? '-', warna: KesUi.hijau, akhir: k.dokterKeahlian == null && k.dokterLokasi == null),
+                      KesUi.barisDokter(k.dokterId, k.dokterNama ?? '-', akhir: k.dokterKeahlian == null && k.dokterLokasi == null),
                       if (k.dokterKeahlian != null) KesUi.tile(Icons.medical_information_rounded, 'Keahlian', k.dokterKeahlian!, akhir: k.dokterLokasi == null),
                       if (k.dokterLokasi != null) KesUi.tile(Icons.local_hospital_rounded, 'Tempat Praktik', k.dokterLokasi!, akhir: true),
                     ]),

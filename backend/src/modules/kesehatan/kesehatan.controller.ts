@@ -150,6 +150,12 @@ export class KesehatanController {
     return this.konsultasi.daftarDokter(pelaku(u), cari, parseInt(keahlianId ?? '', 10) || undefined);
   }
 
+  @Get('dokter/:userId/foto')
+  @ApiOperation({ summary: 'Foto profil dokter relawan terverifikasi (null bila belum dipasang; aplikasi memakai gambar bawaan)' })
+  fotoDokter(@Param('userId', ParseIntPipe) userId: number) {
+    return this.konsultasi.fotoDokter(userId);
+  }
+
   @Get('konsultasi')
   @ApiOperation({ summary: 'Daftar konsultasi sesuai peran (Romo, dokter, pengurus: status saja)' })
   daftarKonsultasi(@CurrentUser() u: AuthUser) {

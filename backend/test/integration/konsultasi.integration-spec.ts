@@ -63,6 +63,13 @@ describeDb('Konsultasi Kesehatan Romo v2 (PostgreSQL sungguhan)', () => {
     expect((await svc.daftarDokter(as(romo), undefined, umum)).data.map((d) => d.id)).not.toContain(dSini.id);
     await expect(svc.daftarDokter(as(dSini))).rejects.toThrow(ForbiddenException);
     await expect(svc.mulai(as(romo), dBelum.id, 'Halo dok')).rejects.toThrow(NotFoundException);
+    // Foto profil: null bila belum dipasang (aplikasi memakai gambar bawaan); dokter belum terverifikasi tidak diberikan.
+    expect(daftar.find((d) => d.id === dSini.id)!.adaFoto).toBe(false);
+    expect((await svc.fotoDokter(dSini.id)).foto).toBeNull();
+    await ds.query(`UPDATE user_profiles SET avatar_url = 'data:image/png;base64,AAAA' WHERE user_id = ANY($1)`, [[dSini.id, dBelum.id]]);
+    expect((await svc.fotoDokter(dSini.id)).foto).toBe('data:image/png;base64,AAAA');
+    expect((await svc.fotoDokter(dBelum.id)).foto).toBeNull();
+    expect((await svc.daftarDokter(as(romo))).data.find((d) => d.id === dSini.id)!.adaFoto).toBe(true);
 
     // Dokter paroki lain pun boleh dipilih.
     const m = await svc.mulai(as(romo), dJauh.id, 'Dok, saya pusing sejak kemarin.');

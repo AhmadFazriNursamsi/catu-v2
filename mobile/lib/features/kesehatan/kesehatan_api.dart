@@ -54,6 +54,7 @@ class Kunjungan {
   final String? keluhan;
   final String? romoNama;
   final String? romoTempat;
+  final int? dokterId;
   final String? dokterNama;
   final String? dokterKeahlian;
   final String? dokterLokasi;
@@ -66,7 +67,7 @@ class Kunjungan {
   const Kunjungan({
     required this.id, required this.status, required this.statusLabel, required this.sebagai, required this.keahlian,
     required this.tanggal, required this.jam, this.alamat, this.keluhan, this.romoNama, this.romoTempat,
-    this.dokterNama, this.dokterKeahlian, this.dokterLokasi,
+    this.dokterId, this.dokterNama, this.dokterKeahlian, this.dokterLokasi,
     this.bisaTerima = false, this.bisaSelesaikan = false, this.bisaBatalkan = false, this.chatAda = false, this.chatBisaKirim = false,
   });
 
@@ -90,6 +91,7 @@ class Kunjungan {
       keluhan: s(j['keluhan']),
       romoNama: s(romo['nama']),
       romoTempat: s(romo['paroki']) ?? s(romo['kota']),
+      dokterId: int.tryParse('${dokter?['id'] ?? ''}'),
       dokterNama: s(dokter?['nama']),
       dokterKeahlian: s(dokter?['keahlian']),
       dokterLokasi: s(dokter?['lokasiDinas']),
@@ -126,7 +128,16 @@ class ChatKunjungan {
   final bool bisaKirim;
   final String? lawan;
   final List<PesanKunjungan> pesan;
-  const ChatKunjungan(this.bisaKirim, this.lawan, this.pesan);
+  final bool sayaRomo; // true: lawan bicara = dokter (tampilkan fotonya)
+  final int? dokterId;
+  const ChatKunjungan(this.bisaKirim, this.lawan, this.pesan, {this.sayaRomo = false, this.dokterId});
+  factory ChatKunjungan.fromJson(dynamic b) => ChatKunjungan(
+        b['bisaKirim'] == true,
+        b['lawan']?.toString(),
+        (b['data'] as List).map((e) => PesanKunjungan.fromJson(Map<String, dynamic>.from(e))).toList(),
+        sayaRomo: b['pihak'] == 'ROMO',
+        dokterId: int.tryParse('${b['dokterId'] ?? ''}'),
+      );
 }
 
 /// Dokter relawan terverifikasi yang bisa dipilih Romo untuk konsultasi.
@@ -139,8 +150,9 @@ class DokterKonsultasi {
   final String? paroki;
   final String? kota;
   final bool dekat; // satu paroki (Romo Paroki) / satu kota (Romo Ordo)
+  final bool adaFoto;
   final int? konsultasiId; // konsultasi yang masih terbuka dengan dokter ini
-  const DokterKonsultasi({required this.id, required this.nama, required this.keahlianId, required this.keahlian, this.lokasi, this.paroki, this.kota, this.dekat = false, this.konsultasiId});
+  const DokterKonsultasi({required this.id, required this.nama, required this.keahlianId, required this.keahlian, this.lokasi, this.paroki, this.kota, this.dekat = false, this.adaFoto = false, this.konsultasiId});
   factory DokterKonsultasi.fromJson(Map<String, dynamic> j) {
     String? s(dynamic v) => v == null || '$v'.isEmpty ? null : '$v';
     return DokterKonsultasi(
@@ -152,6 +164,7 @@ class DokterKonsultasi {
       paroki: s(j['paroki']),
       kota: s(j['kota']),
       dekat: j['dekat'] == true,
+      adaFoto: j['adaFoto'] == true,
       konsultasiId: int.tryParse('${j['konsultasiId'] ?? ''}'),
     );
   }
@@ -164,6 +177,7 @@ class Konsultasi {
   final String statusLabel;
   final String? romoNama;
   final String? romoTempat;
+  final int? dokterId;
   final String? dokterNama;
   final String? dokterKeahlian;
   final String? dokterLokasi;
@@ -175,7 +189,7 @@ class Konsultasi {
   final bool bisaKirim;
   const Konsultasi({
     required this.id, required this.sebagai, required this.status, required this.statusLabel,
-    this.romoNama, this.romoTempat, this.dokterNama, this.dokterKeahlian, this.dokterLokasi,
+    this.romoNama, this.romoTempat, this.dokterId, this.dokterNama, this.dokterKeahlian, this.dokterLokasi,
     this.dimulai, this.pesanTerakhirPada, this.selesaiPada, this.pesanTerakhir, this.belumDibaca = 0, this.bisaKirim = false,
   });
   bool get terbuka => status == 'OPEN';
@@ -192,6 +206,7 @@ class Konsultasi {
       statusLabel: '${j['statusLabel'] ?? ''}',
       romoNama: s(romo['nama']),
       romoTempat: s(romo['tempat']),
+      dokterId: int.tryParse('${dokter['id'] ?? ''}'),
       dokterNama: s(dokter['nama']),
       dokterKeahlian: s(dokter['keahlian']),
       dokterLokasi: s(dokter['lokasi']),
@@ -259,7 +274,7 @@ class KesehatanApi {
 
   static Future<KesehatanResult<ChatKunjungan>> pesan(int id, {int setelah = 0}) => _call(
       () => http.get(_u('/kunjungan/$id/pesan?setelah=$setelah')),
-      (b) => ChatKunjungan(b['bisaKirim'] == true, b['lawan']?.toString(), (b['data'] as List).map((e) => PesanKunjungan.fromJson(Map<String, dynamic>.from(e))).toList()),
+      (b) => ChatKunjungan.fromJson(b),
       'Gagal memuat pesan.');
 
   static Future<KesehatanResult<void>> kirimPesan(int id, String pesan, {String? foto}) => _call(
@@ -276,6 +291,10 @@ class KesehatanApi {
       (b) => (b['data'] as List).map((e) => DokterKonsultasi.fromJson(Map<String, dynamic>.from(e))).toList(),
       'Gagal memuat daftar dokter.');
 
+  /// Foto profil dokter (data URL / URL), null bila belum dipasang.
+  static Future<KesehatanResult<String?>> fotoDokter(int id) =>
+      _call(() => http.get(_u('/dokter/$id/foto')), (b) => (b?['foto'] ?? '').toString().isEmpty ? null : b['foto'].toString(), 'Gagal memuat foto.');
+
   static Future<KesehatanResult<List<Konsultasi>>> daftarKonsultasi() => _call(() => http.get(_u('/konsultasi')),
       (b) => (b['data'] as List).map((e) => Konsultasi.fromJson(Map<String, dynamic>.from(e))).toList(), 'Gagal memuat konsultasi.');
 
@@ -290,7 +309,7 @@ class KesehatanApi {
 
   static Future<KesehatanResult<ChatKunjungan>> pesanKonsultasi(int id, {int setelah = 0}) => _call(
       () => http.get(_u('/konsultasi/$id/pesan?setelah=$setelah')),
-      (b) => ChatKunjungan(b['bisaKirim'] == true, b['lawan']?.toString(), (b['data'] as List).map((e) => PesanKunjungan.fromJson(Map<String, dynamic>.from(e))).toList()),
+      (b) => ChatKunjungan.fromJson(b),
       'Gagal memuat pesan.');
 
   static Future<KesehatanResult<void>> kirimPesanKonsultasi(int id, String pesan, {String? foto}) => _call(
