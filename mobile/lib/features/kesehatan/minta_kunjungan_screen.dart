@@ -211,9 +211,9 @@ class _MintaKunjunganScreenState extends State<MintaKunjunganScreen> {
         child: Column(children: [
           const Icon(Icons.person_search_rounded, size: 40, color: KesUi.abu),
           const SizedBox(height: 8),
-          Text('Belum ada dokter relawan terverifikasi di ${_ordo ? 'kota' : 'paroki'} Romo.', textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w700, color: KesUi.teks)),
+          Text('Belum ada dokter di ${_ordo ? 'kota' : 'paroki'} Romo', textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w700, color: KesUi.teks)),
           const SizedBox(height: 6),
-          const Text('Ajak umat yang berprofesi dokter untuk mendaftar lewat Profil Saya → Pekerjaan di aplikasi CATU.', textAlign: TextAlign.center, style: TextStyle(fontSize: 13, color: KesUi.abu)),
+          Text('Saat ini belum ada umat dokter di ${_ordo ? 'kota' : 'paroki'} Romo yang siap menerima kunjungan. Romo bisa meminta kunjungan setelah ada dokter yang terdaftar.', textAlign: TextAlign.center, style: const TextStyle(fontSize: 13, color: KesUi.abu)),
         ]),
       );
 
