@@ -340,14 +340,14 @@ class _MainMenuScreenState extends State<MainMenuScreen>
             const Divider(height: 1, color: Color(0xFFF1F5F9)),
           ],
 
-          // ── Layanan Kesehatan Romo ──
-          if (_isPengurus || _isRomoAkun) ...[
+          // ── Layanan Kesehatan Romo: pemantauan untuk pengurus paroki. Romo & dokter melihatnya di tab Histori → Kesehatan. ──
+          if (_isPengurus && !_isRomoAkun) ...[
             _buildMenuItem(
               icon: Icons.medical_services_rounded,
               iconColor: const Color(0xFF059669),
               iconBgColor: const Color(0xFF059669).withValues(alpha: 0.1),
-              title: _isRomoAkun ? 'Riwayat Kesehatan' : 'Kesehatan Romo',
-              subtitle: _isRomoAkun ? 'Permintaan kunjungan dokter Anda' : 'Status kunjungan dokter untuk Romo di paroki Anda',
+              title: 'Kesehatan Romo',
+              subtitle: 'Status kunjungan dokter untuk Romo di paroki Anda',
               onTap: () {
                 HapticFeedback.selectionClick();
                 Navigator.push(context, MaterialPageRoute(builder: (_) => KunjunganListScreen(user: _userData)));
