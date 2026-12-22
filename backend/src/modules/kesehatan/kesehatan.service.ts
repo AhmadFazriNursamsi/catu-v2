@@ -290,16 +290,22 @@ export class KesehatanService {
   }
 
   /** BR-04: keahlian yang punya dokter relawan aktif di wilayah Romo, beserta jumlah dokternya. */
-  /** Romo yang masih punya kunjungan berjalan (sudah diterima dokter, belum selesai) tidak boleh meminta kunjungan baru. */
+  /**
+   * Satu Romo hanya boleh punya satu permintaan yang belum selesai: menunggu dokter, terkonfirmasi, atau berlangsung.
+   * Permintaan baru bisa dibuat setelah yang lama selesai, dibatalkan, gagal, atau ditutup otomatis.
+   */
   private async tolakBilaAdaKunjunganBerjalan(romoId: number) {
     await this.syncStatus();
-    const aktif = await this.ds.query(
-      `SELECT id FROM health_visit_requests WHERE romo_id = $1 AND status IN ('CONFIRMED', 'IN_PROGRESS') LIMIT 1`,
+    const aktif: Array<{ status: string }> = await this.ds.query(
+      `SELECT status FROM health_visit_requests WHERE romo_id = $1 AND status IN ('PENDING', 'CONFIRMED', 'IN_PROGRESS') ORDER BY id DESC LIMIT 1`,
       [romoId],
     );
-    if (aktif.length) {
-      throw new ConflictException('Masih ada kunjungan dokter yang sedang berjalan. Tandai selesai dulu sebelum meminta kunjungan baru.');
-    }
+    if (!aktif.length) return;
+    throw new ConflictException(
+      aktif[0].status === 'PENDING'
+        ? 'Permintaan kunjungan sebelumnya masih menunggu dokter dan sedang berjalan. Tunggu sampai selesai, atau batalkan dulu sebelum meminta kunjungan baru.'
+        : 'Masih ada kunjungan dokter yang sedang berjalan. Tandai selesai dulu sebelum meminta kunjungan baru.',
+    );
   }
 
   async keahlianTersedia(user: Pelaku) {
@@ -326,11 +332,6 @@ export class KesehatanService {
     const err = scheduleError(dto.tanggal, dto.jam, now.date, now.time);
     if (err) throw new BadRequestException(err);
     await this.tolakBilaAdaKunjunganBerjalan(user.sub);
-    const terbuka = await this.ds.query(
-      `SELECT COUNT(*)::int AS n FROM health_visit_requests WHERE romo_id = $1 AND status = 'PENDING'`,
-      [user.sub],
-    );
-    if (terbuka[0].n >= 3) throw new ConflictException('Masih ada 3 permintaan yang menunggu dokter. Tunggu atau batalkan salah satunya dulu.');
 
     const dokter: Array<{ id: number }> = await this.ds.query(
       `SELECT d.user_id AS id FROM doctor_profiles d JOIN doctor_keahlian k ON k.id = d.keahlian_id AND k.is_active

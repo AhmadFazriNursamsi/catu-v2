@@ -130,24 +130,30 @@ describeDb('Layanan Kesehatan Romo v1 (PostgreSQL sungguhan)', () => {
     }
   });
 
-  it('Romo Ordo: dokter satu kota (bukan paroki); keahlian tanpa dokter ditolak; maks 3 menunggu', async () => {
+  it('Romo Ordo: dokter satu kota (bukan paroki); keahlian tanpa dokter ditolak; hanya 1 permintaan belum selesai', async () => {
     const romo = await fx.user('ROMO_ORDO', { kotaId: t.kota2 });
     const dKota = await dokter(t.paroki1, umum, t.kota2);
     const dKotaLain = await dokter(t.paroki1, umum, t.kota1);
     await expect(svc.buatKunjungan(as(romo), { keahlianId: gigi, keluhan: 'Sakit gigi', tanggal: besok(), jam: '10:00', alamat: 'Biara' })).rejects.toThrow(/Belum ada dokter/);
-    const ids: number[] = [];
-    for (let i = 0; i < 3; i++) ids.push((await svc.buatKunjungan(as(romo), { keahlianId: umum, keluhan: 'Pusing berat', tanggal: besok(), jam: '11:00', alamat: 'Biara' })).id);
+    const ids = [(await svc.buatKunjungan(as(romo), { keahlianId: umum, keluhan: 'Pusing berat', tanggal: besok(), jam: '11:00', alamat: 'Biara' })).id];
     expect(await notif(dKota.id, ids[0])).toHaveLength(1);
     expect(await notif(dKotaLain.id, ids[0])).toHaveLength(0);
-    await expect(svc.buatKunjungan(as(romo), { keahlianId: umum, keluhan: 'Pusing berat', tanggal: besok(), jam: '11:00', alamat: 'Biara' })).rejects.toThrow(/3 permintaan/);
+    // Masih menunggu dokter = belum selesai: tidak bisa minta lagi, sampai dibatalkan.
+    await expect(svc.buatKunjungan(as(romo), { keahlianId: umum, keluhan: 'Pusing berat', tanggal: besok(), jam: '11:00', alamat: 'Biara' })).rejects.toThrow(/masih menunggu dokter/);
+    await expect(svc.keahlianTersedia(as(romo))).rejects.toThrow(/masih menunggu dokter/);
+    await svc.batalkanKunjungan(as(romo), ids[0]);
+    await svc.buatKunjungan(as(romo), { keahlianId: umum, keluhan: 'Pusing berat', tanggal: besok(), jam: '11:00', alamat: 'Biara' });
   });
 
   it('status otomatis: lewat jadwal tanpa dokter = Gagal; diterima H+1 berlangsung, H+2 ditutup', async () => {
+    // Tiap Romo hanya boleh 1 permintaan belum selesai, jadi tiga kasus memakai tiga Romo.
     const romo = await fx.user('ROMO_PAROKI', { parokiId: t.paroki1 });
+    const romoB = await fx.user('ROMO_PAROKI', { parokiId: t.paroki1 });
+    const romoC = await fx.user('ROMO_PAROKI', { parokiId: t.paroki1 });
     const d = await dokter(t.paroki1);
     const a = (await svc.buatKunjungan(as(romo), { keahlianId: umum, keluhan: 'Lemas', tanggal: besok(), jam: '08:00', alamat: 'Pastoran' })).id;
-    const b = (await svc.buatKunjungan(as(romo), { keahlianId: umum, keluhan: 'Lemas', tanggal: besok(), jam: '08:00', alamat: 'Pastoran' })).id;
-    const c = (await svc.buatKunjungan(as(romo), { keahlianId: umum, keluhan: 'Lemas', tanggal: besok(), jam: '08:00', alamat: 'Pastoran' })).id;
+    const b = (await svc.buatKunjungan(as(romoB), { keahlianId: umum, keluhan: 'Lemas', tanggal: besok(), jam: '08:00', alamat: 'Pastoran' })).id;
+    const c = (await svc.buatKunjungan(as(romoC), { keahlianId: umum, keluhan: 'Lemas', tanggal: besok(), jam: '08:00', alamat: 'Pastoran' })).id;
     await svc.terimaKunjungan(as(d), b);
     await svc.terimaKunjungan(as(d), c);
     await ds.query(`UPDATE health_visit_requests SET visit_date = CURRENT_DATE - 1 WHERE id = ANY($1)`, [[a, b]]);
