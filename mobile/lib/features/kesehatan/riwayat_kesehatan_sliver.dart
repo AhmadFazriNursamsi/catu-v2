@@ -79,7 +79,7 @@ List<Widget> riwayatKesehatanSlivers(BuildContext context, RiwayatKesehatanData 
                 onTap: () async {
                   await Navigator.push(ctx, MaterialPageRoute(builder: (_) => KunjunganDetailScreen(id: k.id)));
                   await data.muat();
-                  onChanged();
+                  if (ctx.mounted) onChanged();
                 },
                 child: KesUi.kartu(
                   child: Row(children: [
@@ -138,7 +138,7 @@ class _KartuKonsultasi extends StatelessWidget {
         onTap: () async {
           await Navigator.push(context, MaterialPageRoute(builder: (_) => KonsultasiChatScreen(konsultasiId: k.id)));
           await data.muat();
-          onChanged();
+          if (context.mounted) onChanged();
         },
         child: KesUi.kartu(
           child: Row(children: [

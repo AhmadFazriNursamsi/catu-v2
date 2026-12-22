@@ -14,16 +14,27 @@ class FotoDokter extends StatefulWidget {
   const FotoDokter({super.key, required this.dokterId, this.ukuran = 44, this.adaFoto});
 
   static final Map<int, ImageProvider?> _cache = {};
+  static final Map<int, DateTime> _waktu = {};
   static final Map<int, Future<ImageProvider?>> _proses = {};
 
+  /// "Belum ada foto" hanya diingat sebentar: dokter bisa saja baru memasang foto.
+  static const _ingatKosong = Duration(minutes: 1);
+
+  static bool _segar(int id, {bool adaFoto = false}) {
+    if (!_cache.containsKey(id)) return false;
+    if (_cache[id] != null) return true;
+    if (adaFoto) return false; // server bilang sudah ada foto: ambil ulang
+    return DateTime.now().difference(_waktu[id] ?? DateTime(2000)) < _ingatKosong;
+  }
+
   static Future<ImageProvider?> _ambil(int id) {
-    if (_cache.containsKey(id)) return Future.value(_cache[id]);
     return _proses.putIfAbsent(id, () async {
       final r = await KesehatanApi.fotoDokter(id);
       _proses.remove(id);
-      if (!r.ok) return null; // gagal jaringan: jangan disimpan, coba lagi nanti
+      if (!r.ok) return _cache[id]; // gagal jaringan: jangan diingat, coba lagi nanti
       final img = gambarDari(r.data);
       _cache[id] = img;
+      _waktu[id] = DateTime.now();
       return img;
     });
   }
@@ -65,7 +76,7 @@ class _FotoDokterState extends State<FotoDokter> {
   void _muat() {
     final id = widget.dokterId;
     _img = id == null ? null : FotoDokter._cache[id];
-    if (id == null || widget.adaFoto == false || FotoDokter._cache.containsKey(id)) return;
+    if (id == null || widget.adaFoto == false || FotoDokter._segar(id, adaFoto: widget.adaFoto == true)) return;
     FotoDokter._ambil(id).then((img) {
       if (mounted && widget.dokterId == id) setState(() => _img = img);
     });
