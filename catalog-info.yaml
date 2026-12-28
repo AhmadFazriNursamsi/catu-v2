@@ -13,6 +13,7 @@ metadata:
   description: REST API CATU (NestJS)
   annotations:
     github.com/project-slug: AhmadFazriNursamsi/catu-v2
+    backstage.io/techdocs-ref: dir:./docs/techdocs
 spec:
   type: service
   lifecycle: production

@@ -1,0 +1,8 @@
+site_name: Dokumentasi CATU
+nav:
+  - Beranda: index.md
+  - Arsitektur: arsitektur.md
+  - Peran dan Alur: alur.md
+  - Menjalankan Lokal: menjalankan.md
+plugins:
+  - techdocs-core
