@@ -1,0 +1,101 @@
+apiVersion: backstage.io/v1alpha1
+kind: System
+metadata:
+  name: catu
+  description: Platform pelayanan umat dan Romo Gereja Katolik
+spec:
+  owner: fazri
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: catu-backend
+  description: REST API CATU (NestJS)
+  annotations:
+    github.com/project-slug: AhmadFazriNursamsi/catu-v2
+  links:
+    - url: https://github.com/AhmadFazriNursamsi/catu-v2/blob/backstage-katalog/docs/techdocs/docs/index.md
+      title: Dokumentasi CATU
+    - url: https://github.com/AhmadFazriNursamsi/catu-v2/blob/backstage-katalog/docs/techdocs/docs/arsitektur.md
+      title: Arsitektur
+    - url: https://github.com/AhmadFazriNursamsi/catu-v2/blob/backstage-katalog/docs/techdocs/docs/alur.md
+      title: Peran dan alur
+    - url: https://github.com/AhmadFazriNursamsi/catu-v2/blob/backstage-katalog/docs/techdocs/docs/menjalankan.md
+      title: Menjalankan lokal
+spec:
+  type: service
+  lifecycle: production
+  owner: fazri
+  system: catu
+  providesApis:
+    - catu-api
+  consumesApis:
+    - wagate-api
+  dependsOn:
+    - component:default/wagate
+    - resource:default/catu-database
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: catu-admin-web
+  description: Portal web admin CATU
+  annotations:
+    github.com/project-slug: AhmadFazriNursamsi/catu-v2
+  links:
+    - url: https://catu.devoutsys.com
+      title: Buka aplikasi
+spec:
+  type: website
+  lifecycle: production
+  owner: fazri
+  system: catu
+  consumesApis:
+    - catu-api
+  dependsOn:
+    - component:default/catu-backend
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: catu-mobile
+  description: Aplikasi Android dan iOS CATU (Flutter)
+  annotations:
+    github.com/project-slug: AhmadFazriNursamsi/catu-v2
+  links:
+    - url: https://play.google.com/store/apps/details?id=com.devoutsys.catu
+      title: Google Play (Android)
+    - url: https://apps.apple.com/id/app/catu-katolik/id6831060871
+      title: App Store (iPhone)
+spec:
+  type: mobile-app
+  lifecycle: production
+  owner: fazri
+  system: catu
+  consumesApis:
+    - catu-api
+  dependsOn:
+    - component:default/catu-backend
+---
+apiVersion: backstage.io/v1alpha1
+kind: API
+metadata:
+  name: catu-api
+  description: REST API CATU untuk web admin dan aplikasi mobile
+spec:
+  type: openapi
+  lifecycle: production
+  owner: fazri
+  system: catu
+  definition:
+    $text: ./docs/openapi/catu-api.json
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: catu-database
+  description: Database PostgreSQL untuk data CATU
+spec:
+  type: database
+  owner: fazri
+  system: catu
