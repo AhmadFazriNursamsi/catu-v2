@@ -18,6 +18,13 @@ spec:
   lifecycle: production
   owner: guests
   system: catu
+  providesApis:
+    - catu-api
+  consumesApis:
+    - wagate-api
+  dependsOn:
+    - component:default/wagate
+    - resource:default/catu-database
 ---
 apiVersion: backstage.io/v1alpha1
 kind: Component
@@ -34,6 +41,8 @@ spec:
   lifecycle: production
   owner: guests
   system: catu
+  consumesApis:
+    - catu-api
   dependsOn:
     - component:default/catu-backend
 ---
@@ -49,5 +58,43 @@ spec:
   lifecycle: production
   owner: guests
   system: catu
+  consumesApis:
+    - catu-api
   dependsOn:
     - component:default/catu-backend
+---
+apiVersion: backstage.io/v1alpha1
+kind: API
+metadata:
+  name: catu-api
+  description: REST API CATU untuk web admin dan aplikasi mobile (ringkasan, belum semua endpoint)
+spec:
+  type: openapi
+  lifecycle: production
+  owner: guests
+  system: catu
+  definition: |
+    openapi: 3.0.3
+    info:
+      title: CATU API
+      version: ringkasan
+      description: Ringkasan awal. Daftar endpoint lengkap belum dimasukkan.
+    servers:
+      - url: https://catu.devoutsys.com/api
+    paths:
+      /health:
+        get:
+          summary: Cek kesehatan layanan
+          responses:
+            '200':
+              description: Layanan berjalan
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: catu-database
+  description: Database PostgreSQL untuk data CATU
+spec:
+  type: database
+  owner: guests
+  system: catu
