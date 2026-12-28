@@ -1,0 +1,4876 @@
+{
+ "openapi": "3.0.0",
+ "paths": {
+  "/master/escalation-settings": {
+   "get": {
+    "operationId": "EscalationController_get",
+    "parameters": [],
+    "responses": {
+     "200": {
+      "description": ""
+     }
+    },
+    "security": [
+     {
+      "JWT-auth": []
+     }
+    ],
+    "summary": "Menit sampai pelayanan terbuka untuk Romo Ordo dan sampai Koordinator diberi tahu",
+    "tags": [
+     "Parameter Pelayanan"
+    ]
+   },
+   "put": {
+    "operationId": "EscalationController_update",
+    "parameters": [],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/UpdateEscalationSettingsDto"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": ""
+     }
+    },
+    "security": [
+     {
+      "JWT-auth": []
+     }
+    ],
+    "summary": "Ubah parameter eskalasi pelayanan (Koordinator tidak boleh lebih awal dari Romo Ordo)",
+    "tags": [
+     "Parameter Pelayanan"
+    ]
+   }
+  },
+  "/orders/{orderId}/koordinator-assignment": {
+   "get": {
+    "operationId": "KoordinatorAssignmentController_get",
+    "parameters": [
+     {
+      "name": "orderId",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "number"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": ""
+     }
+    },
+    "security": [
+     {
+      "JWT-auth": []
+     }
+    ],
+    "summary": "Status pencarian Romo oleh Koordinator + daftar seluruh Romo terdaftar (bila sudah waktunya)",
+    "tags": [
+     "Koordinator Mencarikan Romo"
+    ]
+   },
+   "post": {
+    "operationId": "KoordinatorAssignmentController_assign",
+    "parameters": [
+     {
+      "name": "orderId",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "number"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/KoordinatorAssignDto"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": ""
+     }
+    },
+    "security": [
+     {
+      "JWT-auth": []
+     }
+    ],
+    "summary": "Koordinator memilih Romo; pelayanan otomatis diterima atas nama Romo tersebut",
+    "tags": [
+     "Koordinator Mencarikan Romo"
+    ]
+   }
+  },
+  "/orders/{orderId}/koordinator-assignment/register-options": {
+   "get": {
+    "operationId": "KoordinatorAssignmentController_registerOptions",
+    "parameters": [
+     {
+      "name": "orderId",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "number"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": ""
+     }
+    },
+    "security": [
+     {
+      "JWT-auth": []
+     }
+    ],
+    "summary": "Pilihan paroki dan ordo untuk mendaftarkan Romo yang belum terdaftar",
+    "tags": [
+     "Koordinator Mencarikan Romo"
+    ]
+   }
+  },
+  "/orders/{orderId}/koordinator-assignment/register-romo": {
+   "post": {
+    "operationId": "KoordinatorAssignmentController_registerRomo",
+    "parameters": [
+     {
+      "name": "orderId",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "number"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RegisterRomoDto"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": ""
+     }
+    },
+    "security": [
+     {
+      "JWT-auth": []
+     }
+    ],
+    "summary": "Koordinator mendaftarkan Romo yang belum terdaftar: langsung aktif, kata sandi otomatis, dan pelayanan otomatis diterima Romo tersebut",
+    "tags": [
+     "Koordinator Mencarikan Romo"
+    ]
+   }
+  },
+  "/assignments/{orderId}/respond": {
+   "post": {
+    "operationId": "AssignmentsController_respondAssignment",
+    "parameters": [
+     {
+      "name": "orderId",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RespondOrderAssignmentDto"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": ""
+     }
+    },
+    "security": [
+     {
+      "JWT-auth": []
+     }
+    ],
+    "summary": "Romo mengubah status pelayanan: CONFIRMED | IN_PROGRESS | DONE | CLOSE | FAIL | ACCEPTED",
+    "tags": [
+     "Romo Assignments"
+    ]
+   }
+  },
+  "/auth/login-link": {
+   "post": {
+    "operationId": "LoginLinkController_login",
+    "parameters": [],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/LoginLinkDto"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": ""
+     }
+    },
+    "summary": "Tukar tautan masuk sekali pakai (WhatsApp) dengan sesi",
+    "tags": [
+     "Auth"
+    ]
+   }
+  },
+  "/public/m/login": {
+   "get": {
+    "operationId": "LoginLinkPageController_page",
+    "parameters": [
+     {
+      "name": "t",
+      "required": true,
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": ""
+     }
+    },
+    "summary": "Halaman cadangan tautan masuk (tidak menukar token)",
+    "tags": [
+     "Public"
+    ]
+   }
+  },
+  "/health": {
+   "get": {
+    "operationId": "HealthController_checkHealth",
+    "parameters": [],
+    "responses": {
+     "200": {
+      "description": "Sistem dan Database sehat"
+     },
+     "503": {
+      "description": "Sistem atau Database sedang mengalami gangguan"
+     }
+    },
+    "summary": "Periksa status kesehatan sistem, database PostgreSQL, dan memori",
+    "tags": [
+     "System & Health"
+    ]
+   }
+  },
+  "/auth/roles": {
+   "get": {
+    "description": "Mengembalikan daftar 3 role utama: Umat, Romo Paroki, dan Romo Ordo.",
+    "operationId": "AuthController_getRoles",
+    "parameters": [],
+    "responses": {
+     "200": {
+      "description": ""
+     }
+    },
+    "summary": "Ambil Daftar Role Akun dari Database",
+    "tags": [
+     "Auth & Registration"
+    ]
+   }
+  },
+  "/auth/keuskupan": {
+   "get": {
+    "operationId": "AuthController_getKeuskupan",
+    "parameters": [],
+    "responses": {
+     "200": {
+      "description": ""
+     }
+    },
+    "summary": "Ambil Daftar Keuskupan dari Database",
+    "tags": [
+     "Auth & Registration"
+    ]
+   }
+  },
+  "/auth/paroki": {
+   "get": {
+    "operationId": "AuthController_getParoki",
+    "parameters": [
+     {
+      "name": "keuskupanId",
+      "required": true,
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": ""
+     }
+    },
+    "summary": "Ambil Daftar Paroki berdasarkan Keuskupan ID dari Database",
+    "tags": [
+     "Auth & Registration"
+    ]
+   }
+  },
+  "/auth/wilayah": {
+   "get": {
+    "operationId": "AuthController_getWilayah",
+    "parameters": [
+     {
+      "name": "parokiId",
+      "required": true,
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": ""
+     }
+    },
+    "summary": "Ambil Daftar Wilayah berdasarkan Paroki ID dari Database",
+    "tags": [
+     "Auth & Registration"
+    ]
+   }
+  },
+  "/auth/lingkungan": {
+   "get": {
+    "operationId": "AuthController_getLingkungan",
+    "parameters": [
+     {
+      "name": "wilayahId",
+      "required": true,
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": ""
+     }
+    },
+    "summary": "Ambil Daftar Lingkungan berdasarkan Wilayah ID dari Database",
+    "tags": [
+     "Auth & Registration"
+    ]
+   }
+  },
+  "/auth/provinsi": {
+   "get": {
+    "operationId": "AuthController_getProvinsi",
+    "parameters": [],
+    "responses": {
+     "200": {
+      "description": ""
+     }
+    },
+    "summary": "Ambil Daftar Provinsi dari Database",
+    "tags": [
+     "Auth & Registration"
+    ]
+   }
+  },
+  "/auth/kabupaten-kota": {
+   "get": {
+    "operationId": "AuthController_getKabupatenKota",
+    "parameters": [
+     {
+      "name": "provinsiId",
+      "required": true,
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": ""
+     }
+    },
+    "summary": "Ambil Daftar Kabupaten/Kota berdasarkan Provinsi ID dari Database",
+    "tags": [
+     "Auth & Registration"
+    ]
+   }
+  },
+  "/auth/ordo": {
+   "get": {
+    "operationId": "AuthController_getOrdo",
+    "parameters": [],
+    "responses": {
+     "200": {
+      "description": ""
+     }
+    },
+    "summary": "Ambil Daftar Ordo / Kongregasi dari Database",
+    "tags": [
+     "Auth & Registration"
+    ]
+   }
+  },
+  "/auth/check-status": {
+   "get": {
+    "operationId": "AuthController_checkAccountStatus",
+    "parameters": [
+     {
+      "name": "phone",
+      "required": true,
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": ""
+     }
+    },
+    "summary": "Cek Status Akun Terbaru Berdasarkan Nomor HP",
+    "tags": [
+     "Auth & Registration"
+    ],
+    "security": [
+     {
+      "JWT-auth": []
+     }
+    ]
+   }
+  },
+  "/auth/register": {
+   "post": {
+    "description": "Registrasi user baru. Kredensial login masuk ke auth_users, sedangkan biodata & domisili masuk ke user_profiles. Notifikasi approval dikirim berjenjang.",
+    "operationId": "AuthController_register",
+    "parameters": [],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RegisterUserDto"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Registrasi berhasil, akun berstatus PENDING_APPROVAL.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RegisterResponseDto"
+        }
+       }
+      }
+     }
+    },
+    "summary": "Registrasi User Baru (Terpisah Antara auth_users & user_profiles)",
+    "tags": [
+     "Auth & Registration"
+    ]
+   }
+  },
+  "/auth/login": {
+   "post": {
+    "description": "Login menggunakan nomor HP terdaftar (auth_users JOIN user_profiles). Nomor HP: 6281234567890, Password: password123",
+    "operationId": "AuthController_login",
+    "parameters": [],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/LoginDto"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Login berhasil, mengembalikan token JWT dan profil user lengkap.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LoginResponseDto"
+        }
+       }
+      }
+     }
+    },
+    "summary": "Login User & Ambil Access Token",
+    "tags": [
+     "Auth & Registration"
+    ]
+   }
+  },
+  "/auth/admin/login": {
+   "post": {
+    "description": "Hanya mengizinkan akun dengan peran ADMIN. User peran lain (UMAT, ROMO, PENGURUS) akan ditolak dengan status 403.",
+    "operationId": "AuthController_adminLogin",
+    "parameters": [],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/LoginDto"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": ""
+     }
+    },
+    "summary": "Login Khusus Administrator Web Portal",
+    "tags": [
+     "Auth & Registration"
+    ]
+   }
+  },
+  "/auth/forgot-password/request-otp": {
+   "post": {
+    "description": "Mengantrekan kode OTP 6 digit (berlaku 5 menit) ke WhatsApp pengguna terdaftar lewat layanan WhatsApp internal.",
+    "operationId": "AuthController_requestResetOtp",
+    "parameters": [],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RequestResetOtpDto"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": ""
+     }
+    },
+    "summary": "Request OTP untuk Lupa Kata Sandi (WhatsApp OTP)",
+    "tags": [
+     "Auth & Registration"
+    ]
+   }
+  },
+  "/auth/forgot-password/verify-otp": {
+   "post": {
+    "operationId": "AuthController_verifyResetOtp",
+    "parameters": [],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/VerifyResetOtpDto"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": ""
+     }
+    },
+    "summary": "Verifikasi Kode OTP Lupa Kata Sandi",
+    "tags": [
+     "Auth & Registration"
+    ]
+   }
+  },
+  "/auth/forgot-password/reset": {
+   "post": {
+    "operationId": "AuthController_resetPassword",
+    "parameters": [],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ResetPasswordDto"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": ""
+     }
+    },
+    "summary": "Reset / Simpan Kata Sandi Baru",
+    "tags": [
+     "Auth & Registration"
+    ]
+   }
+  },
+  "/auth/change-password": {
+   "post": {
+    "description": "Memverifikasi kata sandi lama/saat ini, lalu memperbarui ke kata sandi baru (min 6 karakter).",
+    "operationId": "AuthController_changePassword",
+    "parameters": [],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ChangePasswordDto"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": ""
+     }
+    },
+    "summary": "Ubah Kata Sandi Pengguna yang Sudah Login",
+    "tags": [
+     "Auth & Registration"
+    ],
+    "security": [
+     {
+      "JWT-auth": []
+     }
+    ]
+   }
+  },
+  "/auth/profile/{userId}": {
+   "get": {
+    "operationId": "AuthController_getProfile",
+    "parameters": [
+     {
+      "name": "userId",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": ""
+     }
+    },
+    "security": [
+     {
+      "JWT-auth": []
+     }
+    ],
+    "summary": "Ambil Detail Profil User Lengkap dari Database",
+    "tags": [
+     "Auth & Registration"
+    ]
+   },
+   "put": {
+    "operationId": "AuthController_updateProfile",
+    "parameters": [
+     {
+      "name": "userId",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/UpdateProfileDto"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": ""
+     }
+    },
+    "security": [
+     {
+      "JWT-auth": []
+     }
+    ],
+    "summary": "Ubah Data Profil User & Domisili Keumatan",
+    "tags": [
+     "Auth & Registration"
+    ]
+   }
+  },
+  "/auth/resubmit-registration": {
+   "post": {
+    "operationId": "AuthController_resubmitRegistration",
+    "parameters": [],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/UpdateProfileDto"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": ""
+     }
+    },
+    "security": [
+     {
+      "JWT-auth": []
+     }
+    ],
+    "summary": "Perbaiki data & ajukan ulang pendaftaran yang ditolak",
+    "tags": [
+     "Auth & Registration"
+    ]
+   }
+  },
+  "/auth/admin/analytics": {
+   "get": {
+    "operationId": "AuthController_getAdminAnalytics",
+    "parameters": [],
+    "responses": {
+     "200": {
+      "description": ""
+     }
+    },
+    "security": [
+     {
+      "JWT-auth": []
+     }
+    ],
+    "summary": "Ringkasan Metrik Dashboard Admin CATU",
+    "tags": [
+     "Auth & Registration"
+    ]
+   }
+  },
+  "/auth/admin/users": {
+   "get": {
+    "operationId": "AuthController_getAdminUsers",
+    "parameters": [
+     {
+      "name": "role",
+      "required": true,
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "status",
+      "required": true,
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "search",
+      "required": true,
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": ""
+     }
+    },
+    "security": [
+     {
+      "JWT-auth": []
+     }
+    ],
+    "summary": "Daftar Semua Pengguna untuk Manajemen Admin",
+    "tags": [
+     "Auth & Registration"
+    ]
+   }
+  },
+  "/auth/admin/users/{userId}/status": {
+   "put": {
+    "operationId": "AuthController_updateAdminUserStatus",
+    "parameters": [
+     {
+      "name": "userId",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": ""
+     }
+    },
+    "security": [
+     {
+      "JWT-auth": []
+     }
+    ],
+    "summary": "Update Status Akun Pengguna oleh Admin",
+    "tags": [
+     "Auth & Registration"
+    ]
+   }
+  },
+  "/auth/admin/users/{userId}/role": {
+   "put": {
+    "operationId": "AuthController_updateAdminUserRole",
+    "parameters": [
+     {
+      "name": "userId",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": ""
+     }
+    },
+    "security": [
+     {
+      "JWT-auth": []
+     }
+    ],
+    "summary": "Update Role Pengguna oleh Admin",
+    "tags": [
+     "Auth & Registration"
+    ]
+   }
+  },
+  "/auth/admin/users/{userId}/aktif": {
+   "put": {
+    "operationId": "AuthController_setAkunAktif",
+    "parameters": [
+     {
+      "name": "userId",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "number"
+      }
+     },
+     {
+      "name": "user-agent",
+      "required": true,
+      "in": "header",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": ""
+     }
+    },
+    "security": [
+     {
+      "JWT-auth": []
+     }
+    ],
+    "summary": "Nonaktifkan Romo (pensiun) / aktifkan kembali akun — dicatat di riwayat akun",
+    "tags": [
+     "Auth & Registration"
+    ]
+   }
+  },
+  "/auth/admin/users/{userId}/hapus": {
+   "post": {
+    "operationId": "AuthController_hapusAkun",
+    "parameters": [
+     {
+      "name": "userId",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "number"
+      }
+     },
+     {
+      "name": "user-agent",
+      "required": true,
+      "in": "header",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": ""
+     }
+    },
+    "security": [
+     {
+      "JWT-auth": []
+     }
+    ],
+    "summary": "Hapus akun oleh admin (bukan akun admin): dianonimkan, dicatat di riwayat akun",
+    "tags": [
+     "Auth & Registration"
+    ]
+   }
+  },
+  "/auth/admin/riwayat-akun": {
+   "get": {
+    "operationId": "AuthController_riwayatAkun",
+    "parameters": [
+     {
+      "name": "userId",
+      "required": true,
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": ""
+     }
+    },
+    "security": [
+     {
+      "JWT-auth": []
+     }
+    ],
+    "summary": "Riwayat status akun: nonaktif, aktif kembali, perubahan status, hapus",
+    "tags": [
+     "Auth & Registration"
+    ]
+   }
+  },
+  "/auth/admin/users/{userId}/akhiri-jabatan": {
+   "post": {
+    "operationId": "AuthController_akhiriJabatan",
+    "parameters": [
+     {
+      "name": "userId",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": ""
+     }
+    },
+    "security": [
+     {
+      "JWT-auth": []
+     }
+    ],
+    "summary": "Akhiri jabatan Ketua Romo / Pengurus / Koordinator (dicatat di riwayat)",
+    "tags": [
+     "Auth & Registration"
+    ]
+   }
+  },
+  "/auth/admin/pengurus/riwayat-jabatan": {
+   "get": {
+    "operationId": "AuthController_getRiwayatJabatanPengurus",
+    "parameters": [
+     {
+      "name": "roleCode",
+      "required": true,
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "userId",
+      "required": true,
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "lingkunganId",
+      "required": true,
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "keuskupanId",
+      "required": true,
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": ""
+     }
+    },
+    "security": [
+     {
+      "JWT-auth": []
+     }
+    ],
+    "summary": "Riwayat jabatan Pengurus Lingkungan / Koordinator",
+    "tags": [
+     "Auth & Registration"
+    ]
+   }
+  },
+  "/auth/admin/romo/riwayat-ketua": {
+   "get": {
+    "operationId": "AuthController_getRiwayatKetuaRomo",
+    "parameters": [
+     {
+      "name": "userId",
+      "required": true,
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "parokiId",
+      "required": true,
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "ordoId",
+      "required": true,
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": ""
+     }
+    },
+    "security": [
+     {
+      "JWT-auth": []
+     }
+    ],
+    "summary": "Riwayat Romo yang pernah menjabat Ketua Romo Paroki / Ordo",
+    "tags": [
+     "Auth & Registration"
+    ]
+   }
+  },
+  "/auth/admin/orders/{orderId}/status": {
+   "put": {
+    "operationId": "AuthController_updateAdminOrderStatus",
+    "parameters": [
+     {
+      "name": "orderId",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "number"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/AdminOrderStatusDto"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": ""
+     }
+    },
+    "security": [
+     {
+      "JWT-auth": []
+     }
+    ],
+    "summary": "Update Status Pelayanan oleh Admin",
+    "tags": [
+     "Auth & Registration"
+    ]
+   }
+  },
+  "/auth/admin/logout": {
+   "post": {
+    "operationId": "AuthController_adminLogout",
+    "parameters": [],
+    "responses": {
+     "200": {
+      "description": ""
+     }
+    },
+    "summary": "Logout Admin dari Web Portal",
+    "tags": [
+     "Auth & Registration"
+    ],
+    "security": [
+     {
+      "JWT-auth": []
+     }
+    ]
+   }
+  },
+  "/auth/pengurus/pending-umat": {
+   "get": {
+    "operationId": "ApprovalsController_getPengurusPendingUmat",
+    "parameters": [
+     {
+      "name": "lingkunganId",
+      "required": true,
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "keuskupanId",
+      "required": true,
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "pengurusUserId",
+      "required": true,
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": ""
+     }
+    },
+    "security": [
+     {
+      "JWT-auth": []
+     }
+    ],
+    "summary": "Daftar Umat Baru yang Menunggu Persetujuan Pengurus Lingkungan",
+    "tags": [
+     "Persetujuan Akun"
+    ]
+   }
+  },
+  "/auth/pengurus/process-approval": {
+   "post": {
+    "operationId": "ApprovalsController_processPengurusApproval",
+    "parameters": [],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ProcessApprovalDto"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": ""
+     }
+    },
+    "security": [
+     {
+      "JWT-auth": []
+     }
+    ],
+    "summary": "Proses Persetujuan Umat / Pengurus oleh penyetuju yang berwenang",
+    "tags": [
+     "Persetujuan Akun"
+    ]
+   }
+  },
+  "/auth/approvals/history": {
+   "get": {
+    "operationId": "ApprovalsController_getApprovalHistory",
+    "parameters": [],
+    "responses": {
+     "200": {
+      "description": ""
+     }
+    },
+    "security": [
+     {
+      "JWT-auth": []
+     }
+    ],
+    "summary": "Riwayat akun yang pernah disetujui / ditolak oleh penyetuju yang sedang login",
+    "tags": [
+     "Persetujuan Akun"
+    ]
+   }
+  },
+  "/auth/approvals/history/{id}": {
+   "get": {
+    "operationId": "ApprovalsController_getApprovalHistoryDetail",
+    "parameters": [
+     {
+      "name": "id",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "number"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": ""
+     }
+    },
+    "security": [
+     {
+      "JWT-auth": []
+     }
+    ],
+    "summary": "Detail lengkap satu entri riwayat persetujuan milik penyetuju yang sedang login",
+    "tags": [
+     "Persetujuan Akun"
+    ]
+   }
+  },
+  "/auth/romo/pending-romo": {
+   "get": {
+    "operationId": "ApprovalsController_getRomoPendingRomo",
+    "parameters": [
+     {
+      "name": "romoUserId",
+      "required": true,
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "parokiId",
+      "required": true,
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "ordoId",
+      "required": true,
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": ""
+     }
+    },
+    "security": [
+     {
+      "JWT-auth": []
+     }
+    ],
+    "summary": "Daftar Romo Baru yang Menunggu Persetujuan Ketua Romo Paroki / Ketua Romo Ordo",
+    "tags": [
+     "Persetujuan Akun"
+    ]
+   }
+  },
+  "/auth/romo/process-approval": {
+   "post": {
+    "operationId": "ApprovalsController_processRomoApproval",
+    "parameters": [],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ProcessApprovalDto"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": ""
+     }
+    },
+    "security": [
+     {
+      "JWT-auth": []
+     }
+    ],
+    "summary": "Proses Persetujuan Romo oleh Ketua Romo Paroki / Ketua Romo Ordo",
+    "tags": [
+     "Persetujuan Akun"
+    ]
+   }
+  },
+  "/auth/approve-registration": {
+   "post": {
+    "description": "Mengubah status pendaftaran user di auth_users dari PENDING_APPROVAL menjadi APPROVED atau REJECTED.",
+    "operationId": "ApprovalsController_approveRegistration",
+    "parameters": [],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ApproveUserDto"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Status persetujuan akun berhasil diperbarui.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApproveUserResponseDto"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "JWT-auth": []
+     }
+    ],
+    "summary": "Persetujuan Registrasi Pendaftaran User (Approval di auth_users)",
+    "tags": [
+     "Persetujuan Akun"
+    ]
+   }
+  },
+  "/auth/account": {
+   "delete": {
+    "description": "Wajib kata sandi. Data pribadi dianonimkan; ditolak (409) bila masih ada pelayanan yang berjalan.",
+    "operationId": "AccountController_deleteOwnAccount",
+    "parameters": [],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DeleteAccountDto"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": ""
+     }
+    },
+    "security": [
+     {
+      "JWT-auth": []
+     }
+    ],
+    "summary": "Hapus akun sendiri",
+    "tags": [
+     "Auth"
+    ]
+   }
+  },
+  "/orders": {
+   "post": {
+    "operationId": "OrdersController_createOrder",
+    "parameters": [],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CreateOrderDto"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": ""
+     }
+    },
+    "security": [
+     {
+      "JWT-auth": []
+     }
+    ],
+    "summary": "Membuat Pesanan Pelayanan Baru (Perminyakan / Misa Kedukaan Multi-Item)",
+    "tags": [
+     "Orders & Pelayanan"
+    ]
+   },
+   "get": {
+    "operationId": "OrdersController_getOrders",
+    "parameters": [
+     {
+      "name": "userId",
+      "required": true,
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "parokiId",
+      "required": true,
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "romoId",
+      "required": true,
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "kabupatenKotaId",
+      "required": true,
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "keuskupanId",
+      "required": true,
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "lingkunganId",
+      "required": true,
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "isKoordinator",
+      "required": true,
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": ""
+     }
+    },
+    "security": [
+     {
+      "JWT-auth": []
+     }
+    ],
+    "summary": "Mendapatkan Daftar Pelayanan / Monitoring Orders dari Database PostgreSQL",
+    "tags": [
+     "Orders & Pelayanan"
+    ]
+   }
+  },
+  "/orders/available-romos": {
+   "get": {
+    "operationId": "OrdersController_getAvailableRomos",
+    "parameters": [
+     {
+      "name": "parokiId",
+      "required": true,
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": ""
+     }
+    },
+    "security": [
+     {
+      "JWT-auth": []
+     }
+    ],
+    "summary": "Mendapatkan daftar Romo yang aktif untuk pelimpahan/ganti romo",
+    "tags": [
+     "Orders & Pelayanan"
+    ]
+   }
+  },
+  "/orders/{id}": {
+   "get": {
+    "operationId": "OrdersController_getOrderById",
+    "parameters": [
+     {
+      "name": "id",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": ""
+     }
+    },
+    "security": [
+     {
+      "JWT-auth": []
+     }
+    ],
+    "summary": "Mendapatkan Detail Transaksi Order Pelayanan berdasarkan ID",
+    "tags": [
+     "Orders & Pelayanan"
+    ]
+   }
+  },
+  "/orders/{id}/reschedule/propose": {
+   "post": {
+    "operationId": "OrdersController_proposeReschedule",
+    "parameters": [
+     {
+      "name": "id",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "201": {
+      "description": ""
+     }
+    },
+    "security": [
+     {
+      "JWT-auth": []
+     }
+    ],
+    "summary": "Romo mengajukan perubahan jadwal (reschedule) ke Umat",
+    "tags": [
+     "Orders & Pelayanan"
+    ]
+   }
+  },
+  "/orders/{id}/reschedule/respond": {
+   "post": {
+    "operationId": "OrdersController_respondReschedule",
+    "parameters": [
+     {
+      "name": "id",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "201": {
+      "description": ""
+     }
+    },
+    "security": [
+     {
+      "JWT-auth": []
+     }
+    ],
+    "summary": "Umat merespon (terima / tolak) pengajuan reschedule dari Romo",
+    "tags": [
+     "Orders & Pelayanan"
+    ]
+   }
+  },
+  "/orders/{id}/handover": {
+   "post": {
+    "operationId": "OrdersController_handoverOrder",
+    "parameters": [
+     {
+      "name": "id",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "201": {
+      "description": ""
+     }
+    },
+    "security": [
+     {
+      "JWT-auth": []
+     }
+    ],
+    "summary": "Romo mengajukan pelimpahan tugas pelayanan (Ganti Romo / Berhalangan)",
+    "tags": [
+     "Orders & Pelayanan"
+    ]
+   }
+  },
+  "/orders/{id}/cancel-by-romo": {
+   "post": {
+    "operationId": "OrdersController_cancelByRomo",
+    "parameters": [
+     {
+      "name": "id",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "201": {
+      "description": ""
+     }
+    },
+    "security": [
+     {
+      "JWT-auth": []
+     }
+    ],
+    "summary": "Romo limpahan membatalkan pelayanan (atau satu misa) yang ia terima lewat pelimpahan",
+    "tags": [
+     "Orders & Pelayanan"
+    ]
+   }
+  },
+  "/orders/{id}/handover/respond": {
+   "post": {
+    "operationId": "OrdersController_respondHandover",
+    "parameters": [
+     {
+      "name": "id",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "201": {
+      "description": ""
+     }
+    },
+    "security": [
+     {
+      "JWT-auth": []
+     }
+    ],
+    "summary": "Romo Baru menerima atau menolak pelimpahan tugas pelayanan",
+    "tags": [
+     "Orders & Pelayanan"
+    ]
+   }
+  },
+  "/orders/{id}/review": {
+   "post": {
+    "operationId": "OrdersController_submitReview",
+    "parameters": [
+     {
+      "name": "id",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "201": {
+      "description": ""
+     }
+    },
+    "security": [
+     {
+      "JWT-auth": []
+     }
+    ],
+    "summary": "Umat memberikan ulasan pada pelayanan yang telah selesai atau ditutup",
+    "tags": [
+     "Orders & Pelayanan"
+    ]
+   }
+  },
+  "/chat/order/{orderId}": {
+   "get": {
+    "operationId": "ChatController_getGroupByOrderId",
+    "parameters": [
+     {
+      "name": "orderId",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "itemId",
+      "required": true,
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": ""
+     }
+    },
+    "security": [
+     {
+      "JWT-auth": []
+     }
+    ],
+    "summary": "Mendapatkan Group Chat ID berdasarkan Order ID",
+    "tags": [
+     "Group Chat"
+    ]
+   }
+  },
+  "/chat/groups/{groupId}/messages": {
+   "post": {
+    "operationId": "ChatController_sendMessage",
+    "parameters": [
+     {
+      "name": "groupId",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SendChatMessageDto"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": ""
+     }
+    },
+    "security": [
+     {
+      "JWT-auth": []
+     }
+    ],
+    "summary": "Kirim pesan ke Group Chat (Text / Image / Document / System)",
+    "tags": [
+     "Group Chat"
+    ]
+   },
+   "get": {
+    "operationId": "ChatController_getMessages",
+    "parameters": [
+     {
+      "name": "groupId",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": ""
+     }
+    },
+    "security": [
+     {
+      "JWT-auth": []
+     }
+    ],
+    "summary": "Mendapatkan riwayat pesan dalam grup chat",
+    "tags": [
+     "Group Chat"
+    ]
+   }
+  },
+  "/chat/groups/{groupId}/read": {
+   "post": {
+    "operationId": "ChatController_markRead",
+    "parameters": [
+     {
+      "name": "groupId",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "201": {
+      "description": ""
+     }
+    },
+    "security": [
+     {
+      "JWT-auth": []
+     }
+    ],
+    "summary": "Tandai semua pesan di group chat sebagai sudah dibaca oleh user",
+    "tags": [
+     "Group Chat"
+    ]
+   }
+  },
+  "/chat/groups/{groupId}": {
+   "get": {
+    "operationId": "ChatController_getGroupDetail",
+    "parameters": [
+     {
+      "name": "groupId",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": ""
+     }
+    },
+    "security": [
+     {
+      "JWT-auth": []
+     }
+    ],
+    "summary": "Mendapatkan detail grup chat dan anggota",
+    "tags": [
+     "Group Chat"
+    ]
+   }
+  },
+  "/chat/groups/{groupId}/members": {
+   "get": {
+    "operationId": "ChatController_getGroupMembers",
+    "parameters": [
+     {
+      "name": "groupId",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": ""
+     }
+    },
+    "security": [
+     {
+      "JWT-auth": []
+     }
+    ],
+    "summary": "Mendapatkan anggota grup chat",
+    "tags": [
+     "Group Chat"
+    ]
+   }
+  },
+  "/chat/user/{userId}/groups": {
+   "get": {
+    "operationId": "ChatController_getUserGroups",
+    "parameters": [
+     {
+      "name": "userId",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": ""
+     }
+    },
+    "security": [
+     {
+      "JWT-auth": []
+     }
+    ],
+    "summary": "Mendapatkan daftar grup chat yang diikuti oleh user",
+    "tags": [
+     "Group Chat"
+    ]
+   }
+  },
+  "/chat/groups": {
+   "get": {
+    "operationId": "ChatController_getAllGroups",
+    "parameters": [],
+    "responses": {
+     "200": {
+      "description": ""
+     }
+    },
+    "security": [
+     {
+      "JWT-auth": []
+     }
+    ],
+    "summary": "Mendapatkan semua grup chat (admin)",
+    "tags": [
+     "Group Chat"
+    ]
+   }
+  },
+  "/notifications/register-device": {
+   "post": {
+    "operationId": "NotificationsController_registerDevice",
+    "parameters": [],
+    "responses": {
+     "201": {
+      "description": ""
+     }
+    },
+    "security": [
+     {
+      "JWT-auth": []
+     }
+    ],
+    "summary": "Mendaftarkan FCM device token untuk push notification",
+    "tags": [
+     "Notifications"
+    ]
+   }
+  },
+  "/notifications/unregister-device": {
+   "post": {
+    "operationId": "NotificationsController_unregisterDevice",
+    "parameters": [],
+    "responses": {
+     "201": {
+      "description": ""
+     }
+    },
+    "security": [
+     {
+      "JWT-auth": []
+     }
+    ],
+    "summary": "Menghapus FCM device token saat logout",
+    "tags": [
+     "Notifications"
+    ]
+   }
+  },
+  "/notifications/test-push": {
+   "post": {
+    "operationId": "NotificationsController_testPush",
+    "parameters": [],
+    "responses": {
+     "201": {
+      "description": ""
+     }
+    },
+    "security": [
+     {
+      "JWT-auth": []
+     }
+    ],
+    "summary": "Kirim test push notification ke perangkat milik sendiri",
+    "tags": [
+     "Notifications"
+    ]
+   }
+  },
+  "/notifications": {
+   "get": {
+    "operationId": "NotificationsController_getNotifications",
+    "parameters": [
+     {
+      "name": "userId",
+      "required": true,
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "role",
+      "required": true,
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": ""
+     }
+    },
+    "security": [
+     {
+      "JWT-auth": []
+     }
+    ],
+    "summary": "Mendapatkan daftar notifikasi untuk user",
+    "tags": [
+     "Notifications"
+    ]
+   }
+  },
+  "/notifications/{id}/read": {
+   "post": {
+    "operationId": "NotificationsController_markRead",
+    "parameters": [
+     {
+      "name": "id",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "201": {
+      "description": ""
+     }
+    },
+    "security": [
+     {
+      "JWT-auth": []
+     }
+    ],
+    "summary": "Tandai notifikasi sebagai sudah dibaca",
+    "tags": [
+     "Notifications"
+    ]
+   }
+  },
+  "/notifications/read-all": {
+   "post": {
+    "operationId": "NotificationsController_markAllRead",
+    "parameters": [],
+    "responses": {
+     "201": {
+      "description": ""
+     }
+    },
+    "security": [
+     {
+      "JWT-auth": []
+     }
+    ],
+    "summary": "Tandai semua notifikasi user sebagai sudah dibaca",
+    "tags": [
+     "Notifications"
+    ]
+   }
+  },
+  "/notifications/user/{userId}": {
+   "delete": {
+    "operationId": "NotificationsController_deleteAllForUser",
+    "parameters": [
+     {
+      "name": "userId",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": ""
+     }
+    },
+    "security": [
+     {
+      "JWT-auth": []
+     }
+    ],
+    "summary": "Hapus semua notifikasi untuk user",
+    "tags": [
+     "Notifications"
+    ]
+   }
+  },
+  "/notifications/{id}": {
+   "delete": {
+    "operationId": "NotificationsController_deleteNotification",
+    "parameters": [
+     {
+      "name": "id",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": ""
+     }
+    },
+    "security": [
+     {
+      "JWT-auth": []
+     }
+    ],
+    "summary": "Hapus notifikasi",
+    "tags": [
+     "Notifications"
+    ]
+   }
+  },
+  "/master/keuskupan": {
+   "get": {
+    "operationId": "MasterDataController_getAllKeuskupan",
+    "parameters": [],
+    "responses": {
+     "200": {
+      "description": ""
+     }
+    },
+    "summary": "Daftar Semua Keuskupan dari Database",
+    "tags": [
+     "Master Data Gereja & Wilayah"
+    ]
+   },
+   "post": {
+    "operationId": "MasterDataController_createKeuskupan",
+    "parameters": [],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CreateKeuskupanDto"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": ""
+     }
+    },
+    "summary": "Tambah Keuskupan Baru ke Database",
+    "tags": [
+     "Master Data Gereja & Wilayah"
+    ],
+    "security": [
+     {
+      "JWT-auth": []
+     }
+    ]
+   }
+  },
+  "/master/keuskupan/{id}": {
+   "put": {
+    "operationId": "MasterDataController_updateKeuskupan",
+    "parameters": [
+     {
+      "name": "id",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "number"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/UpdateKeuskupanDto"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": ""
+     }
+    },
+    "summary": "Update Data Keuskupan di Database",
+    "tags": [
+     "Master Data Gereja & Wilayah"
+    ],
+    "security": [
+     {
+      "JWT-auth": []
+     }
+    ]
+   },
+   "delete": {
+    "operationId": "MasterDataController_deleteKeuskupan",
+    "parameters": [
+     {
+      "name": "id",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "number"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": ""
+     }
+    },
+    "summary": "Hapus Keuskupan dari Database",
+    "tags": [
+     "Master Data Gereja & Wilayah"
+    ],
+    "security": [
+     {
+      "JWT-auth": []
+     }
+    ]
+   }
+  },
+  "/master/paroki": {
+   "get": {
+    "operationId": "MasterDataController_getAllParoki",
+    "parameters": [
+     {
+      "name": "keuskupanId",
+      "required": true,
+      "in": "query",
+      "schema": {
+       "type": "number"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": ""
+     }
+    },
+    "summary": "Daftar Semua Paroki dari Database",
+    "tags": [
+     "Master Data Gereja & Wilayah"
+    ]
+   },
+   "post": {
+    "operationId": "MasterDataController_createParoki",
+    "parameters": [],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CreateParokiDto"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": ""
+     }
+    },
+    "summary": "Tambah Paroki Baru ke Database",
+    "tags": [
+     "Master Data Gereja & Wilayah"
+    ],
+    "security": [
+     {
+      "JWT-auth": []
+     }
+    ]
+   }
+  },
+  "/master/paroki/{id}": {
+   "put": {
+    "operationId": "MasterDataController_updateParoki",
+    "parameters": [
+     {
+      "name": "id",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "number"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/UpdateParokiDto"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": ""
+     }
+    },
+    "summary": "Update Data Paroki di Database",
+    "tags": [
+     "Master Data Gereja & Wilayah"
+    ],
+    "security": [
+     {
+      "JWT-auth": []
+     }
+    ]
+   },
+   "delete": {
+    "operationId": "MasterDataController_deleteParoki",
+    "parameters": [
+     {
+      "name": "id",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "number"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": ""
+     }
+    },
+    "summary": "Hapus Paroki dari Database",
+    "tags": [
+     "Master Data Gereja & Wilayah"
+    ],
+    "security": [
+     {
+      "JWT-auth": []
+     }
+    ]
+   }
+  },
+  "/master/wilayah": {
+   "get": {
+    "operationId": "MasterDataController_getAllWilayah",
+    "parameters": [
+     {
+      "name": "parokiId",
+      "required": true,
+      "in": "query",
+      "schema": {
+       "type": "number"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": ""
+     }
+    },
+    "summary": "Daftar Semua Wilayah dari Database",
+    "tags": [
+     "Master Data Gereja & Wilayah"
+    ]
+   },
+   "post": {
+    "operationId": "MasterDataController_createWilayah",
+    "parameters": [],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CreateWilayahDto"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": ""
+     }
+    },
+    "summary": "Tambah Wilayah Baru ke Database",
+    "tags": [
+     "Master Data Gereja & Wilayah"
+    ],
+    "security": [
+     {
+      "JWT-auth": []
+     }
+    ]
+   }
+  },
+  "/master/wilayah/{id}": {
+   "put": {
+    "operationId": "MasterDataController_updateWilayah",
+    "parameters": [
+     {
+      "name": "id",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "number"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/UpdateWilayahDto"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": ""
+     }
+    },
+    "summary": "Update Data Wilayah di Database",
+    "tags": [
+     "Master Data Gereja & Wilayah"
+    ],
+    "security": [
+     {
+      "JWT-auth": []
+     }
+    ]
+   },
+   "delete": {
+    "operationId": "MasterDataController_deleteWilayah",
+    "parameters": [
+     {
+      "name": "id",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "number"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": ""
+     }
+    },
+    "summary": "Hapus Wilayah dari Database",
+    "tags": [
+     "Master Data Gereja & Wilayah"
+    ],
+    "security": [
+     {
+      "JWT-auth": []
+     }
+    ]
+   }
+  },
+  "/master/lingkungan": {
+   "get": {
+    "operationId": "MasterDataController_getAllLingkungan",
+    "parameters": [
+     {
+      "name": "wilayahId",
+      "required": true,
+      "in": "query",
+      "schema": {
+       "type": "number"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": ""
+     }
+    },
+    "summary": "Daftar Semua Lingkungan dari Database",
+    "tags": [
+     "Master Data Gereja & Wilayah"
+    ]
+   },
+   "post": {
+    "operationId": "MasterDataController_createLingkungan",
+    "parameters": [],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CreateLingkunganDto"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": ""
+     }
+    },
+    "summary": "Tambah Lingkungan Baru ke Database",
+    "tags": [
+     "Master Data Gereja & Wilayah"
+    ],
+    "security": [
+     {
+      "JWT-auth": []
+     }
+    ]
+   }
+  },
+  "/master/lingkungan/{id}": {
+   "put": {
+    "operationId": "MasterDataController_updateLingkungan",
+    "parameters": [
+     {
+      "name": "id",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "number"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/UpdateLingkunganDto"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": ""
+     }
+    },
+    "summary": "Update Data Lingkungan di Database",
+    "tags": [
+     "Master Data Gereja & Wilayah"
+    ],
+    "security": [
+     {
+      "JWT-auth": []
+     }
+    ]
+   },
+   "delete": {
+    "operationId": "MasterDataController_deleteLingkungan",
+    "parameters": [
+     {
+      "name": "id",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "number"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": ""
+     }
+    },
+    "summary": "Hapus Lingkungan dari Database",
+    "tags": [
+     "Master Data Gereja & Wilayah"
+    ],
+    "security": [
+     {
+      "JWT-auth": []
+     }
+    ]
+   }
+  },
+  "/master/ordo": {
+   "get": {
+    "operationId": "MasterDataController_getAllOrdo",
+    "parameters": [],
+    "responses": {
+     "200": {
+      "description": ""
+     }
+    },
+    "summary": "Daftar Semua Ordo / Kongregasi dari Database",
+    "tags": [
+     "Master Data Gereja & Wilayah"
+    ]
+   },
+   "post": {
+    "operationId": "MasterDataController_createOrdo",
+    "parameters": [],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CreateOrdoDto"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": ""
+     }
+    },
+    "summary": "Tambah Ordo Baru ke Database",
+    "tags": [
+     "Master Data Gereja & Wilayah"
+    ],
+    "security": [
+     {
+      "JWT-auth": []
+     }
+    ]
+   }
+  },
+  "/master/ordo/{id}": {
+   "put": {
+    "operationId": "MasterDataController_updateOrdo",
+    "parameters": [
+     {
+      "name": "id",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "number"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/UpdateOrdoDto"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": ""
+     }
+    },
+    "summary": "Update Data Ordo di Database",
+    "tags": [
+     "Master Data Gereja & Wilayah"
+    ],
+    "security": [
+     {
+      "JWT-auth": []
+     }
+    ]
+   },
+   "delete": {
+    "operationId": "MasterDataController_deleteOrdo",
+    "parameters": [
+     {
+      "name": "id",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "number"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": ""
+     }
+    },
+    "summary": "Hapus Ordo dari Database",
+    "tags": [
+     "Master Data Gereja & Wilayah"
+    ],
+    "security": [
+     {
+      "JWT-auth": []
+     }
+    ]
+   }
+  },
+  "/master/service-categories": {
+   "get": {
+    "operationId": "MasterDataController_getAllServiceCategories",
+    "parameters": [],
+    "responses": {
+     "200": {
+      "description": ""
+     }
+    },
+    "summary": "Daftar Kategori Pelayanan dari Database",
+    "tags": [
+     "Master Data Gereja & Wilayah"
+    ]
+   },
+   "post": {
+    "operationId": "MasterDataController_createServiceCategory",
+    "parameters": [],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CreateServiceCategoryDto"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": ""
+     }
+    },
+    "security": [
+     {
+      "JWT-auth": []
+     }
+    ],
+    "summary": "Tambah Kategori Pelayanan Baru (Superadmin Only)",
+    "tags": [
+     "Master Data Gereja & Wilayah"
+    ]
+   }
+  },
+  "/master/service-categories/{id}": {
+   "put": {
+    "operationId": "MasterDataController_updateServiceCategory",
+    "parameters": [
+     {
+      "name": "id",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "number"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/UpdateServiceCategoryDto"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": ""
+     }
+    },
+    "security": [
+     {
+      "JWT-auth": []
+     }
+    ],
+    "summary": "Update Kategori Pelayanan (Superadmin Only)",
+    "tags": [
+     "Master Data Gereja & Wilayah"
+    ]
+   },
+   "delete": {
+    "operationId": "MasterDataController_deleteServiceCategory",
+    "parameters": [
+     {
+      "name": "id",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "number"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": ""
+     }
+    },
+    "security": [
+     {
+      "JWT-auth": []
+     }
+    ],
+    "summary": "Hapus Kategori Pelayanan (Superadmin Only)",
+    "tags": [
+     "Master Data Gereja & Wilayah"
+    ]
+   }
+  },
+  "/master/roles": {
+   "get": {
+    "operationId": "MasterDataController_getAllRoles",
+    "parameters": [],
+    "responses": {
+     "200": {
+      "description": ""
+     }
+    },
+    "summary": "Daftar Semua Jenis Role / Pengguna dari Database",
+    "tags": [
+     "Master Data Gereja & Wilayah"
+    ]
+   },
+   "post": {
+    "operationId": "MasterDataController_createRole",
+    "parameters": [],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CreateRoleDto"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": ""
+     }
+    },
+    "security": [
+     {
+      "JWT-auth": []
+     }
+    ],
+    "summary": "Tambah Jenis Role Baru (Superadmin Only)",
+    "tags": [
+     "Master Data Gereja & Wilayah"
+    ]
+   }
+  },
+  "/master/roles/{id}": {
+   "put": {
+    "operationId": "MasterDataController_updateRole",
+    "parameters": [
+     {
+      "name": "id",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "number"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/UpdateRoleDto"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": ""
+     }
+    },
+    "security": [
+     {
+      "JWT-auth": []
+     }
+    ],
+    "summary": "Update Data Jenis Role (Superadmin Only)",
+    "tags": [
+     "Master Data Gereja & Wilayah"
+    ]
+   },
+   "delete": {
+    "operationId": "MasterDataController_deleteRole",
+    "parameters": [
+     {
+      "name": "id",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "number"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": ""
+     }
+    },
+    "security": [
+     {
+      "JWT-auth": []
+     }
+    ],
+    "summary": "Hapus Jenis Role (Superadmin Only)",
+    "tags": [
+     "Master Data Gereja & Wilayah"
+    ]
+   }
+  },
+  "/master/positions": {
+   "get": {
+    "operationId": "MasterDataController_getAllPositions",
+    "parameters": [
+     {
+      "name": "category",
+      "required": true,
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": ""
+     }
+    },
+    "summary": "Daftar Semua Jabatan / Posisi dari Database",
+    "tags": [
+     "Master Data Gereja & Wilayah"
+    ]
+   },
+   "post": {
+    "operationId": "MasterDataController_createPosition",
+    "parameters": [],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CreatePositionDto"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": ""
+     }
+    },
+    "security": [
+     {
+      "JWT-auth": []
+     }
+    ],
+    "summary": "Tambah Jabatan / Posisi Baru (Superadmin Only)",
+    "tags": [
+     "Master Data Gereja & Wilayah"
+    ]
+   }
+  },
+  "/master/positions/{id}": {
+   "put": {
+    "operationId": "MasterDataController_updatePosition",
+    "parameters": [
+     {
+      "name": "id",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "number"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/UpdatePositionDto"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": ""
+     }
+    },
+    "security": [
+     {
+      "JWT-auth": []
+     }
+    ],
+    "summary": "Update Data Jabatan / Posisi (Superadmin Only)",
+    "tags": [
+     "Master Data Gereja & Wilayah"
+    ]
+   },
+   "delete": {
+    "operationId": "MasterDataController_deletePosition",
+    "parameters": [
+     {
+      "name": "id",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "number"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": ""
+     }
+    },
+    "security": [
+     {
+      "JWT-auth": []
+     }
+    ],
+    "summary": "Hapus Jabatan / Posisi (Superadmin Only)",
+    "tags": [
+     "Master Data Gereja & Wilayah"
+    ]
+   }
+  },
+  "/master/sync-seed-data": {
+   "post": {
+    "operationId": "MasterDataController_syncMasterData",
+    "parameters": [
+     {
+      "name": "force",
+      "required": true,
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "201": {
+      "description": ""
+     }
+    },
+    "security": [
+     {
+      "JWT-auth": []
+     }
+    ],
+    "summary": "Sinkronisasi Lengkap Data Master (Provinsi, Kota, Keuskupan, Paroki, Wilayah, Lingkungan)",
+    "tags": [
+     "Master Data Gereja & Wilayah"
+    ]
+   }
+  },
+  "/master/provinsi": {
+   "get": {
+    "operationId": "GeoMasterDataController_getAllProvinsi",
+    "parameters": [],
+    "responses": {
+     "200": {
+      "description": ""
+     }
+    },
+    "summary": "Daftar Semua Provinsi",
+    "tags": [
+     "Master Data Wilayah Geografis (Provinsi & Kota)"
+    ]
+   },
+   "post": {
+    "operationId": "GeoMasterDataController_createProvinsi",
+    "parameters": [],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CreateProvinsiDto"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": ""
+     }
+    },
+    "security": [
+     {
+      "JWT-auth": []
+     }
+    ],
+    "summary": "Tambah Provinsi Baru",
+    "tags": [
+     "Master Data Wilayah Geografis (Provinsi & Kota)"
+    ]
+   }
+  },
+  "/master/provinsi/{id}": {
+   "put": {
+    "operationId": "GeoMasterDataController_updateProvinsi",
+    "parameters": [
+     {
+      "name": "id",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/UpdateProvinsiDto"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": ""
+     }
+    },
+    "security": [
+     {
+      "JWT-auth": []
+     }
+    ],
+    "summary": "Update Data Provinsi",
+    "tags": [
+     "Master Data Wilayah Geografis (Provinsi & Kota)"
+    ]
+   },
+   "delete": {
+    "operationId": "GeoMasterDataController_deleteProvinsi",
+    "parameters": [
+     {
+      "name": "id",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": ""
+     }
+    },
+    "security": [
+     {
+      "JWT-auth": []
+     }
+    ],
+    "summary": "Hapus Provinsi",
+    "tags": [
+     "Master Data Wilayah Geografis (Provinsi & Kota)"
+    ]
+   }
+  },
+  "/master/kabupaten-kota": {
+   "get": {
+    "operationId": "GeoMasterDataController_getAllKabupatenKota",
+    "parameters": [
+     {
+      "name": "provinsiId",
+      "required": true,
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": ""
+     }
+    },
+    "summary": "Daftar Semua Kabupaten/Kota",
+    "tags": [
+     "Master Data Wilayah Geografis (Provinsi & Kota)"
+    ]
+   },
+   "post": {
+    "operationId": "GeoMasterDataController_createKabupatenKota",
+    "parameters": [],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CreateKabupatenKotaDto"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": ""
+     }
+    },
+    "security": [
+     {
+      "JWT-auth": []
+     }
+    ],
+    "summary": "Tambah Kabupaten/Kota Baru",
+    "tags": [
+     "Master Data Wilayah Geografis (Provinsi & Kota)"
+    ]
+   }
+  },
+  "/master/kabupaten-kota/{id}": {
+   "put": {
+    "operationId": "GeoMasterDataController_updateKabupatenKota",
+    "parameters": [
+     {
+      "name": "id",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/UpdateKabupatenKotaDto"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": ""
+     }
+    },
+    "security": [
+     {
+      "JWT-auth": []
+     }
+    ],
+    "summary": "Update Data Kabupaten/Kota",
+    "tags": [
+     "Master Data Wilayah Geografis (Provinsi & Kota)"
+    ]
+   },
+   "delete": {
+    "operationId": "GeoMasterDataController_deleteKabupatenKota",
+    "parameters": [
+     {
+      "name": "id",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": ""
+     }
+    },
+    "security": [
+     {
+      "JWT-auth": []
+     }
+    ],
+    "summary": "Hapus Kabupaten/Kota",
+    "tags": [
+     "Master Data Wilayah Geografis (Provinsi & Kota)"
+    ]
+   }
+  },
+  "/news": {
+   "get": {
+    "operationId": "NewsController_getArticles",
+    "parameters": [
+     {
+      "name": "categorySlug",
+      "required": true,
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "search",
+      "required": true,
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "page",
+      "required": true,
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "limit",
+      "required": true,
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "sourceCode",
+      "required": true,
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": ""
+     }
+    },
+    "tags": [
+     "News"
+    ]
+   }
+  },
+  "/news/categories": {
+   "get": {
+    "operationId": "NewsController_getCategories",
+    "parameters": [],
+    "responses": {
+     "200": {
+      "description": ""
+     }
+    },
+    "tags": [
+     "News"
+    ]
+   }
+  },
+  "/news/sources": {
+   "get": {
+    "operationId": "NewsController_getSources",
+    "parameters": [],
+    "responses": {
+     "200": {
+      "description": ""
+     }
+    },
+    "tags": [
+     "News"
+    ]
+   }
+  },
+  "/news/search-live": {
+   "get": {
+    "operationId": "NewsController_searchLive",
+    "parameters": [
+     {
+      "name": "q",
+      "required": true,
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": ""
+     }
+    },
+    "tags": [
+     "News"
+    ]
+   }
+  },
+  "/news/scrape/run": {
+   "post": {
+    "operationId": "NewsController_triggerScrape",
+    "parameters": [],
+    "responses": {
+     "201": {
+      "description": ""
+     }
+    },
+    "tags": [
+     "News"
+    ],
+    "security": [
+     {
+      "JWT-auth": []
+     }
+    ]
+   }
+  },
+  "/news/{idOrSlug}": {
+   "get": {
+    "operationId": "NewsController_getArticle",
+    "parameters": [
+     {
+      "name": "idOrSlug",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": ""
+     }
+    },
+    "tags": [
+     "News"
+    ]
+   }
+  },
+  "/public/apk": {
+   "get": {
+    "operationId": "ApkController_redirectToApk",
+    "parameters": [],
+    "responses": {
+     "200": {
+      "description": "Download APK langsung dari server lokal"
+     },
+     "302": {
+      "description": "Redirect ke signed URL APK di object storage"
+     },
+     "503": {
+      "description": "Konfigurasi APK atau object storage belum tersedia"
+     }
+    },
+    "summary": "Redirect atau unduh APK CATU terbaru",
+    "tags": [
+     "Public Downloads"
+    ]
+   }
+  },
+  "/pendatang/kunjungan": {
+   "get": {
+    "operationId": "PendatangVisitsController_list",
+    "parameters": [],
+    "responses": {
+     "200": {
+      "description": ""
+     }
+    },
+    "security": [
+     {
+      "JWT-auth": []
+     }
+    ],
+    "summary": "Riwayat Kunjungan milik akun ini (termasuk tanda terhapus)",
+    "tags": [
+     "Umat Pendatang"
+    ]
+   }
+  },
+  "/pendatang/kunjungan/{clientId}": {
+   "put": {
+    "operationId": "PendatangVisitsController_upsert",
+    "parameters": [
+     {
+      "name": "clientId",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PendatangVisitDto"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": ""
+     }
+    },
+    "security": [
+     {
+      "JWT-auth": []
+     }
+    ],
+    "summary": "Simpan / perbarui satu kunjungan",
+    "tags": [
+     "Umat Pendatang"
+    ]
+   },
+   "delete": {
+    "operationId": "PendatangVisitsController_remove",
+    "parameters": [
+     {
+      "name": "clientId",
+      "required": true,
+      "in": "path",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": ""
+     }
+    },
+    "security": [
+     {
+      "JWT-auth": []
+     }
+    ],
+    "summary": "Hapus satu kunjungan",
+    "tags": [
+     "Umat Pendatang"
+    ]
+   }
+  },
+  "/public/privacy": {
+   "get": {
+    "operationId": "LegalController_privacy",
+    "parameters": [],
+    "responses": {
+     "200": {
+      "description": ""
+     }
+    },
+    "summary": "Kebijakan privasi (halaman publik untuk App Store / Play Store)",
+    "tags": [
+     "Public"
+    ]
+   }
+  },
+  "/activity-logs": {
+   "get": {
+    "operationId": "ActivityLogsController_findAll",
+    "parameters": [],
+    "responses": {
+     "200": {
+      "description": ""
+     }
+    },
+    "security": [
+     {
+      "JWT-auth": []
+     }
+    ],
+    "summary": "Get paginated activity and audit logs (Superadmin only)",
+    "tags": [
+     "Activity Logs & Audit Trail"
+    ]
+   }
+  }
+ },
+ "info": {
+  "title": "CATU API",
+  "description": "Dokumentasi REST API CATU, dibuat otomatis dari kode backend. Endpoint bergembok memerlukan token JWT. Server di bawah adalah PRODUKSI: gunakan halaman ini untuk membaca, bukan untuk uji coba.",
+  "version": "2",
+  "contact": {}
+ },
+ "tags": [],
+ "servers": [
+  {
+   "url": "https://catu.devoutsys.com/api",
+   "description": "Produksi"
+  }
+ ],
+ "components": {
+  "securitySchemes": {
+   "JWT-auth": {
+    "scheme": "bearer",
+    "bearerFormat": "JWT",
+    "type": "http"
+   }
+  },
+  "schemas": {
+   "UpdateEscalationSettingsDto": {
+    "type": "object",
+    "properties": {}
+   },
+   "RegisterRomoDto": {
+    "type": "object",
+    "properties": {}
+   },
+   "KoordinatorAssignDto": {
+    "type": "object",
+    "properties": {}
+   },
+   "RespondOrderAssignmentDto": {
+    "type": "object",
+    "properties": {
+     "status": {
+      "type": "string",
+      "example": "CONFIRMED",
+      "enum": [
+       "CONFIRMED",
+       "IN_PROGRESS",
+       "DONE",
+       "CLOSE",
+       "FAIL",
+       "DECLINED",
+       "ACCEPTED"
+      ],
+      "description": "Status pelayanan: CONFIRMED (terima), IN_PROGRESS (berlangsung), DONE (selesai), CLOSE (ditutup), FAIL (gagal), DECLINED (tolak)"
+     },
+     "romoId": {
+      "type": "number",
+      "example": 2,
+      "description": "ID Romo yang memproses pelayanan"
+     },
+     "itemId": {
+      "type": "number",
+      "example": 10,
+      "description": "ID sub-item Misa specific yang diterima"
+     },
+     "declineReason": {
+      "type": "string",
+      "example": "Ada bentrok jadwal misa paroki",
+      "description": "Alasan penolakan dari Romo"
+     }
+    },
+    "required": [
+     "status"
+    ]
+   },
+   "LoginLinkDto": {
+    "type": "object",
+    "properties": {}
+   },
+   "RegisterUserDto": {
+    "type": "object",
+    "properties": {
+     "fullName": {
+      "type": "string",
+      "example": "Budi Raharjo",
+      "description": "Nama lengkap pendaftar"
+     },
+     "phoneNumber": {
+      "type": "string",
+      "example": "6281234567890",
+      "description": "Nomor WhatsApp / HP aktif"
+     },
+     "email": {
+      "type": "string",
+      "example": "budi@example.com",
+      "description": "Email opsional"
+     },
+     "birthDate": {
+      "type": "string",
+      "example": "01/01/1990",
+      "description": "Tanggal lahir (DD/MM/YYYY)"
+     },
+     "gender": {
+      "type": "string",
+      "example": "L",
+      "description": "Jenis kelamin: L (laki-laki) atau P (perempuan)"
+     },
+     "address": {
+      "type": "string",
+      "example": "Jl. Sutera Utama No. 18",
+      "description": "Alamat tempat tinggal"
+     },
+     "password": {
+      "type": "string",
+      "example": "password123",
+      "description": "Password akun min 6 karakter"
+     },
+     "roleCode": {
+      "type": "string",
+      "example": "UMAT",
+      "description": "Kode role akun dari master data roles"
+     },
+     "keuskupanId": {
+      "type": "number",
+      "example": 1,
+      "description": "ID Keuskupan (Wajib untuk Umat, Romo, Pengurus, Koordinator)"
+     },
+     "parokiId": {
+      "type": "number",
+      "example": 10,
+      "description": "ID Paroki (Wajib untuk Umat, Romo Paroki)"
+     },
+     "wilayahId": {
+      "type": "number",
+      "example": 101,
+      "description": "ID Wilayah (Wajib untuk Umat, Pengurus Lingkungan)"
+     },
+     "lingkunganId": {
+      "type": "number",
+      "example": 1001,
+      "description": "ID Lingkungan (Wajib untuk Umat, Pengurus Lingkungan)"
+     },
+     "kabupatenKotaId": {
+      "type": "number",
+      "example": 3175,
+      "description": "ID Kabupaten/Kota (Wajib untuk Romo Ordo)"
+     },
+     "pengurusPosition": {
+      "type": "string",
+      "example": "Ketua Lingkungan",
+      "description": "Jabatan Pengurus Lingkungan"
+     },
+     "romoPosition": {
+      "type": "string",
+      "example": "Pastor Kepala Paroki",
+      "description": "Posisi Pastoral Romo"
+     },
+     "jabatanStartYear": {
+      "type": "number",
+      "example": 2024,
+      "description": "Tahun Mulai Masa Jabatan"
+     },
+     "jabatanEndYear": {
+      "type": "number",
+      "example": 2027,
+      "description": "Tahun Selesai Masa Jabatan"
+     },
+     "jabatanStartDate": {
+      "type": "string",
+      "example": "01/01/2024",
+      "description": "Tanggal Mulai Masa Jabatan (DD/MM/YYYY)"
+     },
+     "jabatanEndDate": {
+      "type": "string",
+      "example": "31/12/2027",
+      "description": "Tanggal Selesai Masa Jabatan (DD/MM/YYYY)"
+     },
+     "isJabatanActive": {
+      "type": "boolean",
+      "example": false,
+      "description": "Flag Jabatan Aktif/Tidak (default false / PENDING persetujuan Admin)"
+     },
+     "ordoId": {
+      "type": "number",
+      "example": 1,
+      "description": "ID Ordo / Kongregasi (Wajib untuk Romo Ordo)"
+     }
+    },
+    "required": [
+     "fullName",
+     "phoneNumber",
+     "password",
+     "roleCode"
+    ]
+   },
+   "UserProfileResponseDto": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "number",
+      "example": 1
+     },
+     "uuid": {
+      "type": "string",
+      "example": "a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11"
+     },
+     "fullName": {
+      "type": "string",
+      "example": "Budi Raharjo"
+     },
+     "phoneNumber": {
+      "type": "string",
+      "example": "6281234567890"
+     },
+     "email": {
+      "type": "string",
+      "example": "budi@example.com"
+     },
+     "roleCode": {
+      "type": "string",
+      "example": "UMAT"
+     },
+     "accountStatus": {
+      "type": "string",
+      "example": "APPROVED",
+      "enum": [
+       "PENDING_APPROVAL",
+       "APPROVED",
+       "REJECTED"
+      ]
+     },
+     "keuskupanName": {
+      "type": "string",
+      "example": "Keuskupan Agung Jakarta"
+     },
+     "parokiName": {
+      "type": "string",
+      "example": "Paroki Santo Antonius Padua - Otista"
+     },
+     "wilayahName": {
+      "type": "string",
+      "example": "Wilayah St. Agustinus"
+     },
+     "lingkunganName": {
+      "type": "string",
+      "example": "Lingkungan St. Agnes 1"
+     },
+     "kabupatenKotaName": {
+      "type": "string",
+      "example": "JAKARTA TIMUR"
+     },
+     "pengurusPosition": {
+      "type": "string",
+      "example": "KETUA",
+      "enum": [
+       "KETUA",
+       "WAKIL",
+       "SEKRETARIS"
+      ]
+     },
+     "romoPosition": {
+      "type": "string",
+      "example": "KETUA_ROMO",
+      "enum": [
+       "KETUA_ROMO",
+       "ROMO_BIASA"
+      ]
+     },
+     "jabatanStartYear": {
+      "type": "number",
+      "example": 2024
+     },
+     "jabatanEndYear": {
+      "type": "number",
+      "example": 2027
+     },
+     "jabatanStartDate": {
+      "type": "string",
+      "example": "01/01/2024"
+     },
+     "jabatanEndDate": {
+      "type": "string",
+      "example": "31/12/2027"
+     },
+     "isJabatanActive": {
+      "type": "boolean",
+      "example": false
+     }
+    },
+    "required": [
+     "id",
+     "uuid",
+     "fullName",
+     "phoneNumber",
+     "email",
+     "roleCode",
+     "accountStatus"
+    ]
+   },
+   "RegisterResponseDto": {
+    "type": "object",
+    "properties": {
+     "statusCode": {
+      "type": "number",
+      "example": 201
+     },
+     "message": {
+      "type": "string",
+      "example": "Registrasi berhasil! Akun Anda sedang menunggu persetujuan (APPROVAL) dari Pengurus Lingkungan."
+     },
+     "user": {
+      "$ref": "#/components/schemas/UserProfileResponseDto"
+     },
+     "approvalAssignedTo": {
+      "type": "string",
+      "example": "Ketua Lingkungan Agus (6283333333333)",
+      "description": "Pihak yang bertanggung jawab menyetujui pendaftaran"
+     }
+    },
+    "required": [
+     "statusCode",
+     "message",
+     "user",
+     "approvalAssignedTo"
+    ]
+   },
+   "LoginDto": {
+    "type": "object",
+    "properties": {
+     "phoneNumber": {
+      "type": "string",
+      "example": "6281234567890",
+      "description": "Nomor HP terdaftar"
+     },
+     "password": {
+      "type": "string",
+      "example": "password123",
+      "description": "Password akun"
+     }
+    },
+    "required": [
+     "phoneNumber",
+     "password"
+    ]
+   },
+   "LoginResponseDto": {
+    "type": "object",
+    "properties": {
+     "statusCode": {
+      "type": "number",
+      "example": 200
+     },
+     "message": {
+      "type": "string",
+      "example": "Login Berhasil"
+     },
+     "accessToken": {
+      "type": "string",
+      "example": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxIiwibmFtZSI6IkJ1ZGkgUmFoYXJqbyIsInJvbGUiOiJVTUFUIiwiaWF0IjoxNzg2NDI5NTQwfQ.jwt_signature"
+     },
+     "user": {
+      "$ref": "#/components/schemas/UserProfileResponseDto"
+     }
+    },
+    "required": [
+     "statusCode",
+     "message",
+     "accessToken",
+     "user"
+    ]
+   },
+   "RequestResetOtpDto": {
+    "type": "object",
+    "properties": {
+     "phoneNumber": {
+      "type": "string",
+      "example": "6281234567890",
+      "description": "Nomor WhatsApp terdaftar"
+     }
+    },
+    "required": [
+     "phoneNumber"
+    ]
+   },
+   "VerifyResetOtpDto": {
+    "type": "object",
+    "properties": {
+     "phoneNumber": {
+      "type": "string",
+      "example": "6281234567890",
+      "description": "Nomor WhatsApp terdaftar"
+     },
+     "otpCode": {
+      "type": "string",
+      "example": "123456",
+      "description": "Kode OTP 6-digit"
+     }
+    },
+    "required": [
+     "phoneNumber",
+     "otpCode"
+    ]
+   },
+   "ResetPasswordDto": {
+    "type": "object",
+    "properties": {
+     "phoneNumber": {
+      "type": "string",
+      "example": "6281234567890",
+      "description": "Nomor WhatsApp terdaftar"
+     },
+     "otpCode": {
+      "type": "string",
+      "example": "123456",
+      "description": "Kode OTP 6-digit verifikasi"
+     },
+     "newPassword": {
+      "type": "string",
+      "example": "newPassword123",
+      "description": "Kata Sandi Baru"
+     }
+    },
+    "required": [
+     "phoneNumber",
+     "otpCode",
+     "newPassword"
+    ]
+   },
+   "ChangePasswordDto": {
+    "type": "object",
+    "properties": {
+     "userId": {
+      "type": "object",
+      "example": 1,
+      "description": "ID user di auth_users"
+     },
+     "phoneNumber": {
+      "type": "string",
+      "example": "6281234567890",
+      "description": "Nomor WhatsApp terdaftar"
+     },
+     "currentPassword": {
+      "type": "string",
+      "example": "oldPassword123",
+      "description": "Kata Sandi Saat Ini / Lama (boleh kosong hanya untuk sesi tautan masuk dengan kata sandi sementara)"
+     },
+     "newPassword": {
+      "type": "string",
+      "example": "newPassword123",
+      "description": "Kata Sandi Baru (min 6 karakter)"
+     }
+    },
+    "required": [
+     "newPassword"
+    ]
+   },
+   "UpdateProfileDto": {
+    "type": "object",
+    "properties": {
+     "fullName": {
+      "type": "string",
+      "example": "Kevin Antaratama",
+      "description": "Nama lengkap"
+     },
+     "phoneNumber": {
+      "type": "string",
+      "example": "081234567890",
+      "description": "Nomor Handphone"
+     },
+     "email": {
+      "type": "string",
+      "example": "kevin@catu.id",
+      "description": "Email"
+     },
+     "birthDate": {
+      "type": "string",
+      "example": "01/01/1990",
+      "description": "Tanggal Lahir"
+     },
+     "address": {
+      "type": "string",
+      "example": "Jl. Sutera Utama No. 18",
+      "description": "Alamat"
+     },
+     "avatarUrl": {
+      "type": "string",
+      "example": "https://example.com/avatar.jpg",
+      "description": "URL Foto Profil"
+     },
+     "roleCode": {
+      "type": "string",
+      "example": "ROMO_ORDO",
+      "description": "Role Code (UMAT, ROMO_PAROKI, ROMO_ORDO, PENGURUS_LINGKUNGAN)"
+     },
+     "ordoId": {
+      "type": "number",
+      "example": 2,
+      "description": "ID Ordo / Kongregasi"
+     },
+     "keuskupanId": {
+      "type": "number",
+      "example": 1,
+      "description": "ID Keuskupan"
+     },
+     "parokiId": {
+      "type": "number",
+      "example": 1,
+      "description": "ID Paroki"
+     },
+     "wilayahId": {
+      "type": "number",
+      "example": 1,
+      "description": "ID Wilayah"
+     },
+     "lingkunganId": {
+      "type": "number",
+      "example": 1,
+      "description": "ID Lingkungan"
+     },
+     "provinsiId": {
+      "type": "number",
+      "example": 1,
+      "description": "ID Provinsi"
+     },
+     "kabupatenKotaId": {
+      "type": "number",
+      "example": 3175,
+      "description": "ID Kabupaten/Kota"
+     },
+     "accountStatus": {
+      "type": "string",
+      "example": "APPROVED",
+      "description": "Status Akun"
+     },
+     "pengurusPosition": {
+      "type": "string",
+      "example": "Ketua Lingkungan",
+      "description": "Jabatan Pengurus Lingkungan"
+     },
+     "romoPosition": {
+      "type": "string",
+      "example": "Pastor Kepala Paroki",
+      "description": "Posisi Pastoral Romo Paroki"
+     },
+     "jabatanStartYear": {
+      "type": "number",
+      "example": 2024,
+      "description": "Tahun Mulai Jabatan"
+     },
+     "jabatanEndYear": {
+      "type": "number",
+      "example": 2027,
+      "description": "Tahun Selesai Jabatan"
+     },
+     "isJabatanActive": {
+      "type": "boolean",
+      "example": true,
+      "description": "Apakah jabatan masih aktif"
+     },
+     "notifyKetuaLingkungan": {
+      "type": "boolean",
+      "example": true,
+      "description": "Kirim notifikasi ke Ketua Lingkungan"
+     },
+     "gender": {
+      "type": "string",
+      "example": "L",
+      "description": "Jenis kelamin: L (laki-laki) atau P (perempuan)"
+     },
+     "jabatanStartDate": {
+      "type": "object",
+      "example": "01/01/2024",
+      "description": "Tanggal Mulai Jabatan (dd/mm/yyyy); null menghapus"
+     },
+     "jabatanEndDate": {
+      "type": "object",
+      "example": "31/12/2027",
+      "description": "Tanggal Selesai Jabatan (dd/mm/yyyy); null menghapus"
+     }
+    }
+   },
+   "AdminOrderStatusDto": {
+    "type": "object",
+    "properties": {}
+   },
+   "ProcessApprovalDto": {
+    "type": "object",
+    "properties": {}
+   },
+   "ApproveUserDto": {
+    "type": "object",
+    "properties": {
+     "targetUserId": {
+      "type": "number",
+      "example": 10,
+      "description": "ID User pendaftar yang akan di-approve"
+     },
+     "action": {
+      "type": "string",
+      "example": "APPROVED",
+      "enum": [
+       "APPROVED",
+       "REJECTED"
+      ]
+     },
+     "rejectionReason": {
+      "type": "string",
+      "example": "Data domisili telah terverifikasi",
+      "description": "Catatan / Alasan keputusan"
+     }
+    },
+    "required": [
+     "targetUserId",
+     "action"
+    ]
+   },
+   "ApproveUserResponseDto": {
+    "type": "object",
+    "properties": {
+     "statusCode": {
+      "type": "number",
+      "example": 200
+     },
+     "message": {
+      "type": "string",
+      "example": "Akun user Budi Raharjo (ID: 10) telah berhasil di-APPROVED"
+     },
+     "targetUserId": {
+      "type": "number",
+      "example": 10
+     },
+     "status": {
+      "type": "string",
+      "example": "APPROVED"
+     },
+     "approvedBy": {
+      "type": "string",
+      "example": "Admin Super / Ketua Lingkungan"
+     },
+     "approvedAt": {
+      "type": "string",
+      "example": "2026-08-11T13:32:00.000Z"
+     }
+    },
+    "required": [
+     "statusCode",
+     "message",
+     "targetUserId",
+     "status",
+     "approvedBy",
+     "approvedAt"
+    ]
+   },
+   "DeleteAccountDto": {
+    "type": "object",
+    "properties": {}
+   },
+   "CreateOrderItemDto": {
+    "type": "object",
+    "properties": {
+     "itemName": {
+      "type": "string",
+      "example": "Misa Penutupan Peti",
+      "description": "Nama item misa kedukaan"
+     },
+     "scheduledDate": {
+      "type": "string",
+      "example": "2026-08-15",
+      "description": "Tanggal misa"
+     },
+     "scheduledTimeStart": {
+      "type": "string",
+      "example": "18:00",
+      "description": "Jam mulai misa"
+     },
+     "scheduledTimeEnd": {
+      "type": "string",
+      "example": "19:30",
+      "description": "Jam selesai misa"
+     },
+     "kabupatenKotaId": {
+      "type": "number",
+      "example": 3175,
+      "description": "ID Kabupaten/Kota lokasi misa"
+     },
+     "locationName": {
+      "type": "string",
+      "example": "Rumah Duka Carolus Room 101",
+      "description": "Lokasi misa"
+     }
+    },
+    "required": [
+     "itemName",
+     "scheduledDate",
+     "scheduledTimeStart",
+     "scheduledTimeEnd",
+     "locationName"
+    ]
+   },
+   "CreateOrderDto": {
+    "type": "object",
+    "properties": {
+     "userId": {
+      "type": "number",
+      "example": 1,
+      "description": "ID User yang membuat order"
+     },
+     "serviceCategoryId": {
+      "type": "number",
+      "example": 1,
+      "description": "ID Kategori Pelayanan (1: Perminyakan, 2: Misa Kedukaan, dll)"
+     },
+     "urgencyLevelId": {
+      "type": "number",
+      "example": 3,
+      "description": "ID Tingkat Urgensi (1: Biasa, 2: Penting, 3: Darurat/Kritis)"
+     },
+     "scheduledDate": {
+      "type": "string",
+      "example": "2026-08-15",
+      "description": "Tanggal utama pelayanan"
+     },
+     "scheduledTime": {
+      "type": "string",
+      "example": "18:00",
+      "description": "Jam utama pelayanan"
+     },
+     "locationName": {
+      "type": "string",
+      "example": "Rumah Sakit Columbia Kamar 302",
+      "description": "Nama lokasi"
+     },
+     "addressDetail": {
+      "type": "string",
+      "example": "Jl. Ahmad Yani No. 45, Jakarta",
+      "description": "Alamat detail (wajib)"
+     },
+     "keuskupanId": {
+      "type": "number",
+      "example": 1,
+      "description": "ID Keuskupan (jika beda paroki)"
+     },
+     "parokiId": {
+      "type": "number",
+      "example": 10,
+      "description": "ID Paroki (jika beda paroki)"
+     },
+     "wilayahId": {
+      "type": "number",
+      "example": 101,
+      "description": "ID Wilayah"
+     },
+     "lingkunganId": {
+      "type": "number",
+      "example": 1001,
+      "description": "ID Lingkungan"
+     },
+     "kabupatenKotaId": {
+      "type": "number",
+      "example": 3175,
+      "description": "ID Kabupaten/Kota"
+     },
+     "notes": {
+      "type": "string",
+      "example": "Mohon membawa peralatan minyak suci",
+      "description": "Catatan tambahan"
+     },
+     "attachmentUrl": {
+      "type": "string",
+      "example": "https://example.com/foto_duka.jpg",
+      "description": "URL atau path foto duka almarhum / banner kedukaan"
+     },
+     "items": {
+      "description": "Daftar item Misa Kedukaan (Wajib diisi jika kategori = Misa Kedukaan)",
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/CreateOrderItemDto"
+      }
+     }
+    },
+    "required": [
+     "serviceCategoryId",
+     "urgencyLevelId",
+     "scheduledDate",
+     "scheduledTime",
+     "locationName",
+     "addressDetail"
+    ]
+   },
+   "SendChatMessageDto": {
+    "type": "object",
+    "properties": {
+     "senderId": {
+      "type": "number",
+      "example": 1,
+      "description": "ID user pengirim pesan"
+     },
+     "messageType": {
+      "type": "string",
+      "example": "TEXT",
+      "enum": [
+       "TEXT",
+       "IMAGE",
+       "DOCUMENT",
+       "LOCATION"
+      ],
+      "description": "Tipe pesan"
+     },
+     "message": {
+      "type": "string",
+      "example": "Selamat sore Romo, kami menunggu kedatangannya.",
+      "description": "Isi pesan chat atau caption"
+     },
+     "attachmentUrl": {
+      "type": "string",
+      "example": "data:image/jpeg;base64,...",
+      "description": "Link attachment URL atau Base64 Data URL"
+     }
+    },
+    "required": [
+     "messageType"
+    ]
+   },
+   "CreateKeuskupanDto": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "example": "Keuskupan Agung Semarang"
+     },
+     "code": {
+      "type": "string",
+      "example": "KAS"
+     }
+    },
+    "required": [
+     "name"
+    ]
+   },
+   "UpdateKeuskupanDto": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "example": "Keuskupan Agung Semarang"
+     },
+     "code": {
+      "type": "string",
+      "example": "KAS"
+     }
+    }
+   },
+   "CreateParokiDto": {
+    "type": "object",
+    "properties": {
+     "keuskupanId": {
+      "type": "number",
+      "example": 1
+     },
+     "name": {
+      "type": "string",
+      "example": "Paroki Santa Maria Regina"
+     },
+     "address": {
+      "type": "string",
+      "example": "Bintaro Jaya Sektor 7"
+     }
+    },
+    "required": [
+     "keuskupanId",
+     "name"
+    ]
+   },
+   "UpdateParokiDto": {
+    "type": "object",
+    "properties": {
+     "keuskupanId": {
+      "type": "number",
+      "example": 1
+     },
+     "name": {
+      "type": "string",
+      "example": "Paroki Santa Maria Regina"
+     },
+     "address": {
+      "type": "string",
+      "example": "Bintaro Jaya Sektor 7"
+     }
+    }
+   },
+   "CreateWilayahDto": {
+    "type": "object",
+    "properties": {
+     "parokiId": {
+      "type": "number",
+      "example": 10
+     },
+     "name": {
+      "type": "string",
+      "example": "Wilayah St. Ignatius"
+     }
+    },
+    "required": [
+     "parokiId",
+     "name"
+    ]
+   },
+   "UpdateWilayahDto": {
+    "type": "object",
+    "properties": {
+     "parokiId": {
+      "type": "number",
+      "example": 10
+     },
+     "name": {
+      "type": "string",
+      "example": "Wilayah St. Ignatius"
+     }
+    }
+   },
+   "CreateLingkunganDto": {
+    "type": "object",
+    "properties": {
+     "wilayahId": {
+      "type": "number",
+      "example": 101
+     },
+     "name": {
+      "type": "string",
+      "example": "Lingkungan St. Gabriel 1"
+     }
+    },
+    "required": [
+     "wilayahId",
+     "name"
+    ]
+   },
+   "UpdateLingkunganDto": {
+    "type": "object",
+    "properties": {
+     "wilayahId": {
+      "type": "number",
+      "example": 101
+     },
+     "name": {
+      "type": "string",
+      "example": "Lingkungan St. Gabriel 1"
+     }
+    }
+   },
+   "CreateOrdoDto": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "example": "Ordo Fratrum Minorum"
+     },
+     "code": {
+      "type": "string",
+      "example": "OFM"
+     },
+     "address": {
+      "type": "string",
+      "example": "Kramat Raya, Jakarta Pusat"
+     }
+    },
+    "required": [
+     "name"
+    ]
+   },
+   "UpdateOrdoDto": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "example": "Ordo Fratrum Minorum"
+     },
+     "code": {
+      "type": "string",
+      "example": "OFM"
+     },
+     "address": {
+      "type": "string",
+      "example": "Kramat Raya, Jakarta Pusat"
+     }
+    }
+   },
+   "CreateServiceCategoryDto": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "example": "Misa Ulang Tahun Pernikahan"
+     },
+     "description": {
+      "type": "string",
+      "example": "Pelayanan misa syukur peringatan ulang tahun perkawinan"
+     },
+     "isUrgentByDefault": {
+      "type": "boolean",
+      "example": false
+     },
+     "isActive": {
+      "type": "boolean",
+      "example": true
+     }
+    },
+    "required": [
+     "name"
+    ]
+   },
+   "UpdateServiceCategoryDto": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "example": "Misa Ulang Tahun Pernikahan"
+     },
+     "description": {
+      "type": "string",
+      "example": "Pelayanan misa syukur"
+     },
+     "isUrgentByDefault": {
+      "type": "boolean",
+      "example": false
+     },
+     "isActive": {
+      "type": "boolean",
+      "example": true
+     }
+    }
+   },
+   "CreateRoleDto": {
+    "type": "object",
+    "properties": {
+     "code": {
+      "type": "string",
+      "example": "PETUGAS_LITURGI"
+     },
+     "name": {
+      "type": "string",
+      "example": "Petugas Liturgi"
+     }
+    },
+    "required": [
+     "code",
+     "name"
+    ]
+   },
+   "UpdateRoleDto": {
+    "type": "object",
+    "properties": {
+     "code": {
+      "type": "string",
+      "example": "PETUGAS_LITURGI"
+     },
+     "name": {
+      "type": "string",
+      "example": "Petugas Liturgi"
+     }
+    }
+   },
+   "CreatePositionDto": {
+    "type": "object",
+    "properties": {
+     "category": {
+      "type": "string",
+      "example": "PENGURUS_LINGKUNGAN",
+      "enum": [
+       "PENGURUS_LINGKUNGAN",
+       "ROMO_PAROKI",
+       "ROMO_ORDO"
+      ]
+     },
+     "code": {
+      "type": "string",
+      "example": "KETUA_LINGKUNGAN"
+     },
+     "name": {
+      "type": "string",
+      "example": "Ketua Lingkungan"
+     },
+     "isLead": {
+      "type": "boolean",
+      "example": true
+     }
+    },
+    "required": [
+     "category",
+     "code",
+     "name"
+    ]
+   },
+   "UpdatePositionDto": {
+    "type": "object",
+    "properties": {
+     "category": {
+      "type": "string",
+      "example": "PENGURUS_LINGKUNGAN",
+      "enum": [
+       "PENGURUS_LINGKUNGAN",
+       "ROMO_PAROKI",
+       "ROMO_ORDO"
+      ]
+     },
+     "code": {
+      "type": "string",
+      "example": "KETUA_LINGKUNGAN"
+     },
+     "name": {
+      "type": "string",
+      "example": "Ketua Lingkungan"
+     },
+     "isLead": {
+      "type": "boolean",
+      "example": true
+     }
+    }
+   },
+   "CreateProvinsiDto": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "example": "JAWA BARAT"
+     }
+    },
+    "required": [
+     "name"
+    ]
+   },
+   "UpdateProvinsiDto": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "example": "JAWA BARAT"
+     }
+    }
+   },
+   "CreateKabupatenKotaDto": {
+    "type": "object",
+    "properties": {
+     "provinsiId": {
+      "type": "number",
+      "example": 1
+     },
+     "name": {
+      "type": "string",
+      "example": "KOTA BANDUNG"
+     },
+     "type": {
+      "type": "string",
+      "example": "KOTA",
+      "enum": [
+       "KOTA",
+       "KABUPATEN"
+      ]
+     }
+    },
+    "required": [
+     "provinsiId",
+     "name"
+    ]
+   },
+   "UpdateKabupatenKotaDto": {
+    "type": "object",
+    "properties": {
+     "provinsiId": {
+      "type": "number",
+      "example": 1
+     },
+     "name": {
+      "type": "string",
+      "example": "KOTA BANDUNG"
+     },
+     "type": {
+      "type": "string",
+      "example": "KOTA",
+      "enum": [
+       "KOTA",
+       "KABUPATEN"
+      ]
+     }
+    }
+   },
+   "PendatangVisitDto": {
+    "type": "object",
+    "properties": {}
+   }
+  }
+ }
+}

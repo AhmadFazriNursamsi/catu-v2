@@ -67,27 +67,14 @@ apiVersion: backstage.io/v1alpha1
 kind: API
 metadata:
   name: catu-api
-  description: REST API CATU untuk web admin dan aplikasi mobile (ringkasan, belum semua endpoint)
+  description: REST API CATU untuk web admin dan aplikasi mobile
 spec:
   type: openapi
   lifecycle: production
   owner: fazri
   system: catu
-  definition: |
-    openapi: 3.0.3
-    info:
-      title: CATU API
-      version: ringkasan
-      description: Ringkasan awal. Daftar endpoint lengkap belum dimasukkan.
-    servers:
-      - url: https://catu.devoutsys.com/api
-    paths:
-      /health:
-        get:
-          summary: Cek kesehatan layanan
-          responses:
-            '200':
-              description: Layanan berjalan
+  definition:
+    $text: ./docs/openapi/catu-api.json
 ---
 apiVersion: backstage.io/v1alpha1
 kind: Resource
