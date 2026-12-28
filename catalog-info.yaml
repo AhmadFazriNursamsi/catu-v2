@@ -13,7 +13,15 @@ metadata:
   description: REST API CATU (NestJS)
   annotations:
     github.com/project-slug: AhmadFazriNursamsi/catu-v2
-    backstage.io/techdocs-ref: url:https://github.com/AhmadFazriNursamsi/catu-v2/tree/backstage-katalog/docs/techdocs
+  links:
+    - url: https://github.com/AhmadFazriNursamsi/catu-v2/blob/backstage-katalog/docs/techdocs/docs/index.md
+      title: Dokumentasi CATU
+    - url: https://github.com/AhmadFazriNursamsi/catu-v2/blob/backstage-katalog/docs/techdocs/docs/arsitektur.md
+      title: Arsitektur
+    - url: https://github.com/AhmadFazriNursamsi/catu-v2/blob/backstage-katalog/docs/techdocs/docs/alur.md
+      title: Peran dan alur
+    - url: https://github.com/AhmadFazriNursamsi/catu-v2/blob/backstage-katalog/docs/techdocs/docs/menjalankan.md
+      title: Menjalankan lokal
 spec:
   type: service
   lifecycle: production
