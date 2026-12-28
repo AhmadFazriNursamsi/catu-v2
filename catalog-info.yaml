@@ -1,0 +1,53 @@
+apiVersion: backstage.io/v1alpha1
+kind: System
+metadata:
+  name: catu
+  description: Platform pelayanan umat dan Romo Gereja Katolik
+spec:
+  owner: guests
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: catu-backend
+  description: REST API CATU (NestJS)
+  annotations:
+    github.com/project-slug: AhmadFazriNursamsi/catu-v2
+spec:
+  type: service
+  lifecycle: production
+  owner: guests
+  system: catu
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: catu-admin-web
+  description: Portal web admin CATU
+  annotations:
+    github.com/project-slug: AhmadFazriNursamsi/catu-v2
+  links:
+    - url: https://catu.devoutsys.com
+      title: Buka aplikasi
+spec:
+  type: website
+  lifecycle: production
+  owner: guests
+  system: catu
+  dependsOn:
+    - component:default/catu-backend
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: catu-mobile
+  description: Aplikasi Android dan iOS CATU (Flutter)
+  annotations:
+    github.com/project-slug: AhmadFazriNursamsi/catu-v2
+spec:
+  type: mobile-app
+  lifecycle: production
+  owner: guests
+  system: catu
+  dependsOn:
+    - component:default/catu-backend
